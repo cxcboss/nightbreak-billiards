@@ -20,13 +20,23 @@ test('同一杆可以重复，试算与播放停位相同',()=>{
   assert.deepEqual(a.balls,simulate(g.balls,shot).balls);
 });
 test('直球同角度、同力度，低杆拉回，中杆顺走，高杆跟进',()=>{
-  const results=[-1,0,1].map(top=>trial([[-.39,.26],[.14,-.02]],{angle:Math.atan2(-.28,.53),power:50,top}));
+  const results=[-1,0,1].map(top=>trial([[-.125,.12],[.14,-.02]],{angle:Math.atan2(-.28,.53),power:38,top}));
   for(const r of results)assert.deepEqual(r.pots,[1]);
   const [a,b,c]=results.map(r=>r.balls[0].x);assert(a<.08&&b>.3&&c>b+.35);
 });
 test('同样低杆加大力度，拉回距离增加',()=>{
   const x=[46,50,54,58,61].map(power=>trial([[-.39,.26],[.14,-.02]],{angle:Math.atan2(-.28,.53),power,top:-1}).balls[0].x);
   assert(x.every((v,i)=>i===0||v<x[i-1]));
+});
+test('长距离跟进会造成白球跟袋，减小力度可以保留白球',()=>{
+  for(const x of [.003,.024]){
+    const a=[[x,-.10],[x,.32]];
+    assert.deepEqual(trial(a,{angle:Math.PI/2,power:36}).pots,[1,0]);
+    assert.deepEqual(trial(a,{angle:Math.PI/2,power:26}).pots,[1]);
+  }
+  const a=[[-.39,.26],[.14,-.02]],s={angle:Math.atan2(-.28,.53),power:50};
+  for(const top of [-1,0])assert.deepEqual(trial(a,{...s,top}).pots,[1]);
+  assert.deepEqual(trial(a,{...s,top:1}).pots,[1,0]);
 });
 test('左右塞的初始偏转和碰库后横移呈镜像',()=>{
   const a=trial([[-.22,0]],{power:51,side:-1}),b=trial([[-.22,0]],{power:51,side:1});
@@ -142,7 +152,7 @@ test('贴库、背后贴球时，杆身能越过障碍且物理抬杆量一致',
 test('相同直线同一摆位，慢球落袋，快球撞后衬、石板唇边后回台',()=>{
   for(const sign of [-1,1]){
     const at=[[.003,-.1*sign],[.003,.32*sign]],angle=sign*Math.PI/2;
-    const slow=trial(at,{angle,power:36}),fast=trial(at,{angle,power:96});
+    const slow=trial(at,{angle,power:26}),fast=trial(at,{angle,power:96});
     assert.deepEqual(slow.pots,[1]);assert(slow.events.some(e=>e.k==='drop'&&e.id===1));
     assert.deepEqual(fast.pots,[]);assert.deepEqual(fast.off,[]);
     const events=fast.events.filter(e=>e.id===1).map(e=>e.k);
@@ -155,7 +165,7 @@ test('相同直线同一摆位，慢球落袋，快球撞后衬、石板唇边�
 });
 test('擦中袋库嘴有双边碰撞，既能涮袋落下，也能弹回台内',()=>{
   const run=power=>trial([[.024,-.10],[.024,.32]],{angle:Math.PI/2,power});
-  const slow=run(36),fast=run(92);
+  const slow=run(26),fast=run(92);
   for(const r of [slow,fast]){
     const jaws=r.events.filter(e=>e.id===1&&e.k==='jaw');
     assert(jaws.length>=2);assert(jaws[0].x*jaws[1].x<0);
@@ -166,7 +176,8 @@ test('六袋正入、偏入与擦边扫描，不会把碰袋等同于进球',()=
   for(const [x,z] of holes){
     const ax=Math.sign(x),az=Math.sign(z),angle=Math.atan2(az,ax);
     let drop=0,back=0,jaw=0;
-    for(const power of [36,96,100])for(let i=0;i<=34;i++){
+    // 双碰对入袋横向偏差非常敏感。保留所有整毫米点，额外扫过四分之一毫米点。
+    for(const power of [36,96,100])for(let i=0;i<=34;i+=.25){
       const u=ax*(X-.34)-i*.001*Math.sin(angle),v=az*(Z-.34)+i*.001*Math.cos(angle);
       const r=simulate([ball(0,u,v)],{angle,power});
       assert(r.duration<20);assert.equal(r.off.length,0);

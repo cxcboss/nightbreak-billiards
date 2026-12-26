@@ -25,13 +25,13 @@ const lan=(()=>{
     const current=()=>!closed&&source===peer&&c===conn;
     c.on('open',()=>{
       if(!current()){c.close();return}
-      if(!host)c.send({type:'hello',session,version:3});
+      if(!host)c.send({type:'hello',session,version:4});
     });
     c.on('data',m=>{
       if(!current()||!m||typeof m!=='object')return;
       if(m.type==='full'){end();netStatus('这个房间已经有两位玩家');return}
       if(host&&m.type==='hello'){
-        if(m.version!==3||typeof m.session!=='string'||(other&&other!==m.session)){
+        if(m.version!==4||typeof m.session!=='string'||(other&&other!==m.session)){
           c.send({type:'full'});return;
         }
         other=m.session;confirmed=true;clearTimeout(watch);netReady(true);return;
@@ -47,7 +47,7 @@ const lan=(()=>{
   function connect(){
     if(!peer?.open||closed)return;
     if(conn){const old=conn;conn=null;old.close()}
-    const c=peer.connect('nightbreak-v3-'+code,{reliable:true,serialization:'json'});
+    const c=peer.connect('nightbreak-v4-'+code,{reliable:true,serialization:'json'});
     if(c){listen(c,peer);clearTimeout(watch);watch=setTimeout(()=>{if(!connected())fail('连接较慢，正在重试…')},14000)}
   }
   async function begin(asHost,id){
@@ -64,7 +64,7 @@ const lan=(()=>{
     }
     if(closed||stamp!==ticket)return;
     let p;
-    try{p=host?new Peer('nightbreak-v3-'+code):new Peer()}catch{fail('浏览器不支持实时对局');return}
+    try{p=host?new Peer('nightbreak-v4-'+code):new Peer()}catch{fail('浏览器不支持实时对局');return}
     peer=p;
     p.on('open',()=>{
       if(closed||peer!==p)return;

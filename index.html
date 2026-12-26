@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101817"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>夜局台球 · 中式八球</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=3">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=4">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" hidden>
  <symbol id="s-vol" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
@@ -49,6 +49,14 @@
     <div class="side end"><button data-sound class="icon" aria-label="切换音效"></button><button data-settings class="icon" aria-label="对局设置"><svg><use href="#s-gear"/></svg></button></div>
   </header>
   <div id="prompt"><span id="turn" role="status"></span><span id="advice"></span></div>
+  <div id="look" hidden>
+    <div id="lookPad" role="group" aria-label="拖动观察，上下调眼高，左右侧看">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v7m-4-3 4-4 4 4M16 30v-7m-4 3 4 4 4-4M2 16h7m-3-4-4 4 4 4m24-4h-7m3-4 4 4-4 4"/><circle cx="16" cy="16" r="3"/></svg>
+      <div><b id="lookValue"></b><small>拖动观察<span> · <kbd>I K</kbd> 升降 <kbd>J L</kbd> 侧看</span></small></div>
+    </div>
+    <button id="stand" aria-keyshortcuts="H">站起<kbd>H</kbd></button>
+    <button id="centerView" aria-keyshortcuts="C">回正<kbd>C</kbd></button>
+  </div>
   <div id="actions">
     <button id="drill" class="small">球型</button>
     <button id="pick" class="small">摆球</button>
@@ -76,7 +84,7 @@
 </div>
 <div id="loading">正在布置球桌…</div>
 <script>window.addEventListener('error',()=>{const el=document.getElementById('loading');if(el&&!el.hidden)el.textContent='球桌加载失败，请启用 WebGL 2 后刷新页面'})</script>
-<script src="vendor/three.js?v=3"></script><script src="vendor/qr.js"></script>
-<script src="game/physics.js?v=3"></script><script src="game/match.js?v=3"></script><script src="game/materials.js?v=3"></script><script src="game/room.js?v=3"></script>
-<script src="game/sound.js?v=3"></script><script src="game/online.js?v=3"></script><script src="game/play.js?v=3"></script>
+<script src="vendor/three.js?v=4"></script><script src="vendor/qr.js"></script>
+<script src="game/physics.js?v=4"></script><script src="game/match.js?v=4"></script><script src="game/materials.js?v=4"></script><script src="game/room.js?v=4"></script>
+<script src="game/sound.js?v=4"></script><script src="game/online.js?v=4"></script><script src="game/drills.js?v=4"></script><script src="game/play.js?v=4"></script>
 </body></html>

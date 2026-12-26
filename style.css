@@ -149,3 +149,26 @@ kbd,.keys{display:none}
 @media (max-width:849px) and (min-aspect-ratio:1/1){
  #controls{gap:3vw}#spin{min-width:78px;gap:6px;font-size:11px}
 }
+#look{position:absolute;bottom:calc(var(--foot) + var(--bottom) + 10px);left:var(--pad);display:flex;align-items:center;pointer-events:auto;border:1px solid var(--line);border-radius:16px;background:#0a1513d9;backdrop-filter:blur(12px);font-size:12px;overflow:hidden}
+#lookPad{display:flex;align-items:center;gap:11px;padding:10px 14px;cursor:grab;touch-action:none}
+#lookPad:active{cursor:grabbing;background:#cde7dc0d}
+#lookPad svg{width:30px;height:30px;color:var(--gold)}
+#lookValue{font-size:13px;font-weight:550;font-variant-numeric:tabular-nums}
+#lookPad small{display:block;color:#c1cdc6;font-size:11px}
+#look button{height:42px;padding:0 13px;border-left:1px solid var(--line);border-radius:0;color:var(--gold);gap:5px}
+#look kbd{min-width:0;padding:0 4px;height:16px;font-size:10px}
+#lookPad small span{display:none}
+@media (any-pointer:fine) and (min-width:1000px){#lookPad small span{display:inline}}
+@media(max-width:999px),(max-height:520px){
+ #look{border-radius:12px;font-size:11px}
+ #lookPad{padding:6px 9px;gap:6px}
+ #lookPad svg{width:23px;height:23px}
+ #lookPad small{font-size:10px}
+ #lookValue{font-size:11px;display:block;min-width:82px}
+ #look button{height:40px;padding:0 10px}
+ #look kbd{display:none}
+}
+@media(max-width:720px) and (max-aspect-ratio:1/1){
+ #look{bottom:calc(var(--foot) + var(--bottom) + 50px)}
+}
+#body .comparison{color:var(--gold);padding:6px 0;text-underline-offset:4px}

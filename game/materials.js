@@ -96,6 +96,7 @@ function numberAtlas(){
 }
 const sphereShader=`
 uniform float id;
+uniform float visibility;
 uniform vec3 color;
 uniform sampler2D marks;
 vec3 studio(vec3 d){
@@ -147,7 +148,7 @@ void main(){
  col+=reflection*(.58+fres*1.32)*(1.-base*.55);
  col+=vec3(.14,.14,.135)*pow(max(0.,dot(reflect(-V,N),L)),8.);
  col+=vec3(.023,.023,.021)*sq(1.-facing);
- gl_FragColor=vec4(col*mix(.045,1.,smoothstep(-.096,0.,wp.y)),1.);
+ gl_FragColor=vec4(col*mix(.045,1.,smoothstep(-.096,0.,wp.y)),visibility);
 }`;
 function shadowMap(){
   const c=document.createElement('canvas');c.width=c.height=192;
@@ -194,6 +195,9 @@ function roomMap(){
   }
   g.fillStyle='#0c1010';g.fillRect(0,285,4096,227);
   g.fillStyle='#614025';g.fillRect(0,288,4096,6);
+  const ceiling=g.createLinearGradient(0,0,0,88);
+  ceiling.addColorStop(0,'#05090a');ceiling.addColorStop(1,'#05090a00');
+  g.fillStyle=ceiling;g.fillRect(0,0,4096,88);
   const soft=document.createElement('canvas');soft.width=4096;soft.height=512;
   const ctx=soft.getContext('2d');ctx.filter='blur(6px)';ctx.drawImage(c,0,0);
   const t=new T.CanvasTexture(soft);t.colorSpace=T.SRGBColorSpace;return t;

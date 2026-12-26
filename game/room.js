@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const view=$('table'),renderer=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance',alpha:false});
 const scene=new T.Scene(),perspective=new T.PerspectiveCamera(33,1,.012,42);
+scene.background=new T.Color(0x05090a);
 const overhead=new T.OrthographicCamera(-1,1,1,-1,.01,20);
 let camera=perspective;
 const vec=(x,y,z)=>new T.Vector3(x,y,z);
@@ -117,7 +118,8 @@ chalk(-.492,-.739);
 const inkMap=numberAtlas(),ballGeo=new T.SphereGeometry(R,64,40);
 const shade=new T.MeshBasicMaterial({map:shadowMap(),transparent:true,depthWrite:false,color:0x111719});
 const pieces=Array.from({length:16},(_,i)=>{
-  const m=material(sphereShader,{id:{value:i},color:{value:new T.Color(colors[i>8?i-8:i]).convertLinearToSRGB()},marks:{value:inkMap}});
+  const m=material(sphereShader,{id:{value:i},visibility:{value:1},color:{value:new T.Color(colors[i>8?i-8:i]).convertLinearToSRGB()},marks:{value:inkMap}});
+  m.side=T.FrontSide;
   const sphere=mesh(ballGeo,m);const shadow=horizontal(new T.PlaneGeometry(.147,.147),shade.clone(),0,.00041,0);
   shadow.renderOrder=1;
   return {sphere,shadow};
@@ -234,6 +236,7 @@ const hero=[
 ];
 function lobbyPose(){
   camera=perspective;
+  clearSight();
   lines.visible=rod.visible=rodShadow.visible=false;room.visible=true;baulk.visible=false;
   const narrow=aspect<.95;
   const pos=narrow?vec(-.237,.109,.095):vec(-.199,.094,.113);
@@ -280,15 +283,52 @@ function highPose(){
   const pos=portrait?vec(-dist*cos(ang)-offset,dist*sin(ang),0):vec(0,dist*sin(ang),dist*cos(ang)+offset);
   return {pos,at:portrait?vec(-offset,0,0):vec(0,0,offset),fov:2*Math.atan(s*1.014)*180/PI};
 }
+const stance={min:91,max:165,limit:65,bed:TABLE.height-TABLE.railHeight};
+const eyePose={height:97,side:0};
 function lowPose(w,a){
-  // 视线和出杆方向在同一竖直平面内。贴库及障碍球用实际抬杆角让出视线。
-  const {lift}=cueLift(g.balls,shot);
-  const elev=max(.247,lift+.22),steep=clamp((elev-.26)/1.18,0,1);
-  const l=(portrait?.60:.56)+2.17*steep**1.28;
-  const fov=max(portrait?38:27,27+38*steep);
-  const x=cos(a),z=sin(a),pitch=elev-Math.atan(.35*Math.tan(fov*PI/360));
-  const pos=vec(w.x-x*l*cos(elev),R+l*sin(elev),w.z-z*l*cos(elev));
+  // 观察点绕杆线上一点移动，杆线不随观察点转动。以真实台面高度换算眼睛离地高度。
+  const h=(eyePose.height-stance.min)/(stance.max-stance.min);
+  const yaw=eyePose.side*PI/180,pan=abs(sin(yaw)),heading=a-yaw;
+  const reach=min((X-Math.sign(cos(a))*w.x)/max(.0001,abs(cos(a))),(Z-Math.sign(sin(a))*w.z)/max(.0001,abs(sin(a))));
+  const pivot=clamp(.44*reach,.25,.96);
+  const baseFov=(portrait?40+17*h:28+17*h)+(portrait?24:12)*pan*pan;
+  const across=pivot*pan/(.8*aspect);
+  const tan=max(Math.tan(baseFov*PI/360),across/1.93);
+  const fov=360*Math.atan(tan)/PI;
+  const back=(portrait?.56:.51)+.53*h;
+  // 窄屏侧看时适当退后，保留白球与前方球路。正瞄时眼、杆、球在同一竖直平面内。
+  const depth=min(1.93,hypot(back,across/tan));
+  const x=cos(heading),z=sin(heading),arm=depth+pivot*cos(yaw);
+  const dx=pivot*cos(a)-arm*x,dz=pivot*sin(a)-arm*z;
+  // 根据实际观察方向越过身后的库鼻。抬杆本身不再推高镜头。
+  const k=min(dx?((dx>0?X:-X)-w.x)/dx:Infinity,dz?((dz>0?Z:-Z)-w.z)/dz:Infinity);
+  const dist=hypot(dx,dz),edge=max(0,k)*dist;
+  const rise=(TABLE.railHeight+.002-R)/max(.042,edge+TABLE.railSlope);
+  // 库顶的巧粉也有实体高度。只在视线接近它时补偿。
+  const chalkGap=abs((-.492-w.x)*dz-(-.739-w.z)*dx)/dist;
+  const aboveChalk=(-.739-w.z)*dz>0?(.070-R)/(.087+edge)*clamp((.067-chalkGap)/.04,0,1):0;
+  const y=min(stance.max/100-stance.bed,max(eyePose.height/100-stance.bed,R+max(rise,aboveChalk)*dist));
+  const pitch=atan2(y-R,depth)-Math.atan((.36-.29*pan*pan)*tan);
+  const pos=vec(w.x+dx,y,w.z+dz);
   return {pos,at:pos.clone().add(vec(x*cos(pitch),-sin(pitch),z*cos(pitch))),fov};
+}
+function clearSight(w){
+  // 只淡化眼睛和母球之间挡住球心的前景球，真实球位与碰撞保持不变。
+  const axis=w&&camera.position.clone().sub(vec(w.x,R,w.z)),length=axis&&axis.length();
+  if(axis)axis.normalize();
+  for(let id=1;id<pieces.length;id++){
+    const {sphere}=pieces[id],mat=sphere.material;
+    let opacity=1;
+    if(w&&sphere.visible){
+      const offset=sphere.position.clone().sub(vec(w.x,R,w.z)),along=offset.dot(axis);
+      if(along>0&&along<length){
+        const separation=offset.addScaledVector(axis,-along).length();
+        opacity=.19+.81*clamp((separation-R)/.014,0,1);
+      }
+    }
+    mat.uniforms.visibility.value=mat.opacity=opacity;
+    mat.transparent=opacity<1;mat.depthWrite=opacity===1;
+  }
 }
 function setCamera(w,a,mode){
   room.visible=mode===1;baulk.visible=true;
@@ -307,6 +347,7 @@ function setCamera(w,a,mode){
     camera.setViewOffset(w,h,zoomX,zoomY,w/zoomLevel,h/zoomLevel);
   }else if(camera.view?.enabled)camera.clearViewOffset();
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  clearSight(mode===1&&(!busy||now()-busy.start<busy.lead)?w:null);
 }
 const ray=new T.Raycaster(),tablePlane=new T.Plane(vec(0,1,0),-R);
 function worldPoint(e){

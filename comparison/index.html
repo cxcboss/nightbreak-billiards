@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>实战球路对照 · 夜局台球</title>
+<link rel="icon" href="../icon.svg">
+<style>
+:root{color-scheme:dark;--gold:#f2cd92;--paper:#faf6ec;--mint:#69efd0;--grey:#aabdb6;--old:#fc9e89;--line:#29453d;font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;background:#0a1312;color:var(--paper)}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1000px;padding:16px clamp(14px,4vw,38px) 32px}header,.row,nav,footer{display:flex;align-items:center;gap:12px}header,footer,.row{justify-content:space-between}header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+h1{margin:20px 0 2px;font:600 clamp(24px,4vw,32px)/1.3 "Songti SC",serif}p{margin:4px 0;color:var(--grey);font-size:14px}
+a{text-decoration:none;color:var(--gold)}button,.btn{font:inherit;color:var(--paper);background:#152620;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:40px;padding:7px 16px;white-space:nowrap}button:hover,a:hover{filter:brightness(1.2)}button[aria-pressed=true],.btn{color:#16201a;background:var(--gold);border-color:var(--gold);font-weight:600}
+header a:first-child{letter-spacing:.12em}nav{margin:18px 0 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}nav button{padding-inline:2px}
+.stage{padding:clamp(8px,1.6vw,18px);background:linear-gradient(145deg,#172921,#101e1c);border:1px solid var(--line);border-radius:18px}
+.row{flex-wrap:wrap;font-size:13px}.balls{display:flex;gap:6px}.balls button{font-size:13px;min-height:32px;padding:5px 12px;border-radius:8px}
+#legend{display:flex;gap:14px;align-items:center;padding-right:5px;font-size:13px}#legend span:before{content:"";display:inline-block;width:14px;margin:0 5px 3px 0;border-bottom:2px solid currentColor}
+#legend span:nth-child(1){color:var(--paper)}#legend span:nth-child(1):before{border-bottom-style:dotted}#legend span:nth-child(2){color:var(--mint)}#legend span:nth-child(3){color:var(--old)}#legend span:nth-child(3):before{border-bottom-style:dashed}
+svg{display:block;width:100%;margin:12px auto;overflow:hidden;border-radius:12px;max-height:49vh}
+#time{color:var(--gold);font-variant-numeric:tabular-nums;min-width:4.4em;text-align:right}input{width:100%;min-width:0;accent-color:var(--gold);margin:0;cursor:ew-resize;min-height:36px}
+.seek{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}.seek button{font-size:13px;min-width:5em;padding:6px}
+#readout{font-size:13px;text-align:center;margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:12px 0 16px}th,td{text-align:right;padding:10px 5px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-size:12px;font-weight:400;color:var(--grey)}td:last-child{color:var(--mint)}
+#description{color:var(--paper);margin-bottom:5px}footer{margin:16px 0;font-size:14px;flex-wrap:wrap}small{color:var(--grey);display:block}small a{white-space:nowrap}
+@media(max-width:580px){body{font-size:13px}nav button{font-size:12px}nav{gap:4px}#legend{font-size:11px;gap:6px}#legend span:before{width:9px;margin-right:3px}.row{gap:7px}.balls button{font-size:12px;padding:5px 9px}header,.btn,footer{font-size:13px}p{font-size:13px}#readout{font-size:12px}.btn{padding:9px 13px}td{font-size:13px}}
+</style>
+</head>
+<body>
+<header><a href="../?v=4">‹ 夜局台球</a><a class="btn" id="open">上桌试打 ↗</a></header>
+<h1>实战球路对照</h1>
+<p>拖动时间轴，逐点比较转播画面与同一杆的新旧模拟。</p>
+<nav aria-label="选择录像"><button data-k="cut">长台切球</button><button data-k="rail">中八走位</button><button data-k="jaw">角袋弹出</button><button data-k="lag">开局比球</button></nav>
+<div class="stage">
+  <div class="row"><div class="balls" id="balls"></div><div id="legend"><span>录像</span><span>新版</span><span>旧版</span></div></div>
+  <svg id="court" role="img" aria-label="同一球在录制画面、当前游戏和旧版中的球心轨迹"></svg>
+  <div class="seek"><button id="toggle">播放</button><input id="scrub" type="range" min="0" step="1" aria-label="录像采样时间"><span id="time"></span></div>
+  <p id="readout"></p>
+</div>
+<table><thead><tr><th id="selected"></th><th>旧版</th><th>新版</th></tr></thead><tbody id="results"></tbody></table>
+<p id="description"></p>
+<p id="limit"></p>
+<footer><a id="source" target="_blank" rel="noopener noreferrer"></a><a href="https://github.com/cxcboss/nightbreak-billiards/blob/main/comparison/README.md">测量与误差说明 ↗</a></footer>
+<small>每个白点来自可辨认的录像帧。曲线按采样顺序连接，缺帧处不补点。误差为同一时刻两球心的平面距离，包含取景、计时和杆法估算误差。用于调参的样本不能代表所有球台。</small>
+<script src="../game/physics.js?v=4"></script><script src="../game/drills.js?v=4"></script>
+<script src="../tests/observations.js?v=4"></script><script src="../tests/baseline.js?v=4"></script><script src="../tests/replay.js?v=4"></script>
+<script src="compare.js?v=4"></script>
+</body>
+</html>

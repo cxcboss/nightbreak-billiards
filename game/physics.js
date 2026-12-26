@@ -4,7 +4,8 @@ const TABLE=Object.freeze({
   length:2.54,width:1.27,outerLength:2.83,outerWidth:1.56,height:.840,slate:.045,railHeight:.042,
   string:.635,leather:.003,cueLength:1.48,nose:.034,railSlope:.015,
   corner:.084,middle:.087,ballDiameter:.05715,ballMass:.168,
-  cueMass:.54,tipRestitution:.73,ballRestitution:.956,railRestitution:.86,jawRestitution:.73,linerRestitution:.36,lipRestitution:.22
+  cueMass:.54,tipRestitution:.73,ballRestitution:.956,railRestitution:.86,
+  jawRestitution:.73,cornerJawRestitution:.82,linerRestitution:.36,lipRestitution:.22
 });
 const X=TABLE.length/2,Z=TABLE.width/2,D=TABLE.ballDiameter,R=D/2,Hz=720,FPS=120,PI=Math.PI,dt=1/Hz;
 const {hypot,cos,sin,atan2,abs,sqrt,min,max}=Math;
@@ -96,7 +97,8 @@ function cueLift(a,shot){
   lift=min(lift,PI*70/180);
   return {lift,reach};
 }
-const rollDecel=speed=>.135+min(.011,.006*speed);
+// 比球回程两条轨迹的滚动减速度约 0.075 m/s²。滑动阶段另算，见实测记录。
+const rollDecel=speed=>.0737+min(.011,.004*speed);
 // 求 ||p+v*t||=radius 的第一个根。在运动方向相背时不产生冲量。
 function approach(pv,vv,gap){
   if(pv>=-1e-11)return Infinity;
@@ -129,10 +131,19 @@ function rebound(b,nx,nz,jaw){
   const u=b.vx*nx+b.vz*nz;
   if(u>=0)return 0;
   const tangent=-nz*b.vx+nx*b.vz+b.sy;
-  const jt=clamp(-tangent/3.5,.19*u,-.19*u),bounce=1+(jaw?TABLE.jawRestitution:TABLE.railRestitution)-min(.096,-u*.021);
+  const jt=clamp(-tangent/3.5,.19*u,-.19*u);
+  // 7 号双碰样本只覆盖角袋。中袋库嘴和两类袋口的后衬不共用这项拟合。
+  const jawRestitution=abs(b.x)>X/2?TABLE.cornerJawRestitution:TABLE.jawRestitution;
+  const bounce=1+(jaw?jawRestitution-min(.096,-u*.021):TABLE.railRestitution-min(.14,-u*.031));
   b.vx-=nx*u*bounce+nz*jt;b.vz+=-nz*u*bounce+nx*jt;b.sy+=2.5*jt;
   const ns=b.sx*nx+b.sz*nz;
-  b.sx-=.49*nx*ns;b.sz-=.49*nz*ns;
+  // 慢速滚入直库时，库鼻摩擦消去大部分法向前旋。保留过多会在回程变成强烈的逆旋。
+  // 仅修正滚入分量，保留低杆、侧旋和擦库时的自旋差，避免凭空增加转动能量。
+  const rolling=ns*u>0?Math.sign(ns)*min(abs(ns),-u):0;
+  // 斜入时沿库的摩擦也会消耗接触面的摩擦余量。这是等效拟合，并非厂商胶边数据。
+  const grip=max(0,1-(jt/(.21*u))**2);
+  const lost=.49*ns+(jaw?0:.62*grip*rolling*clamp((1+u)/.56,0,1));
+  b.sx-=nx*lost;b.sz-=nz*lost;
   return -u;
 }
 function friction(b){
@@ -257,8 +268,9 @@ function simulate(start,shot,record=true){
   const live=balls.filter(b=>b.drop<0).sort((a,b)=>a.x-b.x||a.z-b.z);
   const hits=new Set(),frames=[],events=[],pots=[],off=[];
   let pulseUntil=-1,first=-1,railAfter=false,steps=0,crossed=false,apex=0;
-  const elevation=cueLift(balls,shot).lift*180/PI;
-  Object.assign(w,strike({...shot,tilt:elevation}));
+  // 实测片段可以从已知运动状态续算，避免为看不到的出杆虚构杆速和击点。
+  const elevation=shot?cueLift(balls,shot).lift*180/PI:0;
+  if(shot)Object.assign(w,strike({...shot,tilt:elevation}));
   const save=()=>frames.push(balls.map(({x,z,y,rx,ry,rz,drop,at})=>({x,z,y,rx,ry,rz,drop,at})));
   const event=(t,k,b,v)=>{if(record)events.push({t,k,id:b.id,x:b.x,z:b.z,v})};
   function remove(b,j,t){
