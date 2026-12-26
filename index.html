@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101817"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>夜局台球 · 中式八球</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+</head><body>
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+ <symbol id="s-vol" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="s-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+ <symbol id="s-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="m9.6 3 .8-1h3.2l.8 2.4 2 .9 2.3-1 2.1 2.3-1.1 2.2.8 1.9 2 .9v2.2l-2 1-.9 1.8 1 2-2.4 2.2-2-1.1-1.9.7-.8 2h-3l-.8-2-2-.9-2.2.9-2-2.3.9-2-1-2-2-.8v-2.7l2.2-.9.8-2-1-2L5.7 4l2.1 1 1.7-.8z"/></symbol>
+ <symbol id="s-ai" viewBox="0 0 24 24"><path d="M5 9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM12 3v3m-3 5v2m6-2v2M2 11v4m20-4v4"/></symbol>
+ <symbol id="s-pair" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 6 0 0 1 14 0m0-16a4 4 0 0 1 0 8m2 2a6 6 0 0 1 4 6"/></symbol>
+ <symbol id="s-book" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14"/></symbol>
+ <symbol id="s-cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+ <symbol id="s-retry" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
+ <symbol id="s-practice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+ <symbol id="s-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+ <symbol id="s-home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9m-18-1v10h6v-6h4v6h6V10"/></symbol>
+ <symbol id="s-eye" viewBox="0 0 24 24"><path d="M1 12Q12-4 23 12 12 28 1 12z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+ <symbol id="s-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+ <symbol id="s-back" viewBox="0 0 24 24"><path d="M3 10h12a6 6 0 1 1 0 12H8M9 4l-6 6 6 6"/></symbol>
+ <symbol id="s-wide" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+</svg>
+<main id="app">
+<canvas id="table" aria-label="三维台球桌，可点选目标球或拖动瞄准"></canvas>
+<section id="lobby">
+  <div class="homeActions"><button data-sound class="icon" aria-label="切换音效"></button><button data-settings class="icon" aria-label="设置"><svg><use href="#s-gear"/></svg></button></div>
+  <div class="brand">
+    <div class="wordmark"><i></i>NIGHT BREAK<i></i></div>
+    <h1>夜局<span>台球</span></h1>
+    <div class="subtitle">中式八球</div>
+    <div class="modes">
+      <button class="gold mode" id="computer"><svg><use href="#s-ai"/></svg>人机对局<svg><use href="#s-arrow"/></svg></button>
+      <button class="mode" id="friends"><svg><use href="#s-pair"/></svg>好友对局<svg><use href="#s-arrow"/></svg></button>
+      <div class="extras"><button id="practice"><svg><use href="#s-practice"/></svg>自由练球</button><i></i><button data-help><svg><use href="#s-book"/></svg>玩法说明</button></div>
+    </div>
+  </div>
+</section>
+<section id="play" hidden>
+  <header>
+    <div class="side"><button id="home" class="icon" aria-label="返回大厅"><svg><use href="#s-home"/></svg></button>
+      <button id="camera" class="small"><svg><use href="#s-eye"/></svg><span>俯身</span></button>
+    </div>
+    <div class="score">
+      <div id="p0" class="player"></div><div class="middle"><b id="count"></b><small id="round"></small></div><div id="p1" class="player"></div>
+    </div>
+    <div class="side end"><button data-sound class="icon" aria-label="切换音效"></button><button data-settings class="icon" aria-label="对局设置"><svg><use href="#s-gear"/></svg></button></div>
+  </header>
+  <div id="prompt"><span id="turn"></span><span id="advice"></span></div>
+  <div id="actions">
+    <button id="drill" class="small">球型</button>
+    <button id="pick" class="small">摆球</button>
+    <button id="undo" class="small"><svg><use href="#s-back"/></svg>撤回</button>
+    <button id="replay" class="small"><svg><use href="#s-retry"/></svg>回放</button>
+    <button id="reset" class="small">重排</button>
+  </div>
+  <div id="controls">
+    <button id="spin" title="击点与抬杆">
+      <span class="orb"><i class="point"></i></span><span id="spinText">中杆</span>
+    </button>
+    <div class="aim"><label>瞄准微调</label><div class="tuner"><button id="less" aria-label="逆时针微调">‹</button><div id="ruler"></div><button id="more" aria-label="顺时针微调">›</button></div></div>
+    <div class="power"><label for="power">力度 <b id="powerText"></b></label><input id="power" type="range" min="1" max="100" value="90" step="1"></div>
+    <button id="shoot" class="gold">出杆<svg><use href="#s-arrow"/></svg></button>
+  </div>
+</section>
+<div id="toast" hidden></div>
+</main>
+<div id="shade" hidden>
+  <article id="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+    <button id="close" class="icon" aria-label="关闭"><svg><use href="#s-cross"/></svg></button>
+    <h2 id="title"></h2><div id="body"></div>
+  </article>
+</div>
+<div id="loading">正在布置球桌…</div>
+<script>window.addEventListener('error',()=>{const el=document.getElementById('loading');if(el&&!el.hidden)el.textContent='球桌加载失败，请启用 WebGL 2 后刷新页面'})</script>
+<script src="vendor/three.js"></script><script src="vendor/qr.js"></script>
+<script src="game/physics.js"></script><script src="game/match.js"></script><script src="game/materials.js"></script><script src="game/room.js"></script>
+<script src="game/sound.js"></script><script src="game/online.js"></script><script src="game/play.js"></script>
+</body></html>
