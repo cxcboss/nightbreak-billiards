@@ -1,9 +1,9 @@
 'use strict';
 // 所有发声均由实际碰撞事件驱动。把开球时密集的球堆碰撞分成可辨的瞬态。
 const sound=(()=>{
-  const files=['tip','click1','click2','rubber','bank','pot1','pot2','cluster','tick'];
+  const files=['tip','tipsoft','tiphard','ballsoft','ballhard','click1','click2','rubber','bank','pot1','pot2','cluster','tick'];
   const raw=files.map(f=>fetch('sounds/'+f+'.wav').then(r=>r.arrayBuffer()).catch(()=>null));
-  let ctx,bus,master,echo,noise,volume=.8,loading,playing=[];
+  let ctx,bus,master,echo,noise,volume=.8,loading,ready=false,generation=0,playing=[];
   const data={};
   function init(context){
     if(!ctx){
@@ -19,10 +19,10 @@ const sound=(()=>{
         const a=ir.getChannelData(ch);
         for(let i=0;i<a.length;i++)a[i]=i<rate*.017?0:(Math.random()*2-1)*Math.exp(-i/rate*19);
       }
-      echo.buffer=ir;const wet=ctx.createGain();wet.gain.value=.37;echo.connect(wet);wet.connect(bus);
+      echo.buffer=ir;const wet=ctx.createGain();wet.gain.value=.24;echo.connect(wet);wet.connect(bus);
       noise=ctx.createBuffer(1,rate,rate);const buf=noise.getChannelData(0);
       for(let i=0;i<rate;i++)buf[i]=Math.random()*2-1;
-      loading=Promise.all(raw.map(async(f,i)=>{const bytes=await f;if(bytes)try{data[files[i]]=await ctx.decodeAudioData(bytes)}catch{}}));
+      loading=Promise.all(raw.map(async(f,i)=>{const bytes=await f;if(bytes)try{data[files[i]]=await ctx.decodeAudioData(bytes)}catch{}})).then(()=>{ready=true});
     }
     if(ctx.state==='suspended'&&ctx.resume&&!ctx.startRendering)ctx.resume().catch(()=>{});
     return loading;
@@ -40,37 +40,68 @@ const sound=(()=>{
     const src=ctx.createBufferSource();src.buffer=data[k];src.playbackRate.value=pitch;
     spatial(src,x,z,level,cut,time);
   }
-  function stop(){for(const src of playing)try{src.stop()}catch{}playing=[]}
-  function schedule(sim,delay=.25,speed=1){
+  // 按接触点法向速度等功率混合轻、中、重击采样，薄碰即使出杆快也应很轻。
+  function impactSound(soft,mid,hard,time,x,z,force,level,pitch){
+    const f=clamp(force*2,0,2),theta=(f>1?f-1:f)*PI/2;
+    const cut=4600+force*13900;
+    fx(f>1?mid:soft,time,x,z,level*cos(theta),pitch,cut);
+    fx(f>1?hard:mid,time,x,z,level*sin(theta),pitch,cut);
+  }
+  function stop(){generation++;for(const src of playing)try{src.stop()}catch{}playing=[]}
+  function schedule(sim,delay=.25,speed=1,from=0,until=sim.duration){
     if(!ctx)return;stop();
-    const start=ctx.currentTime+delay, cue=sim.frames[0][0], strength=sim.shot.power*.01;
-    fx('tip',start,cue.x,cue.z,.23+.61*strength,.83+.20*strength,7200+strength*9700);
-    fx('rubber',start+.001,cue.x,cue.z,.18+.21*strength,.93,2900);
+    if(!ready){
+      const ticket=generation,request=ctx.currentTime;
+      loading.then(()=>{
+        if(ticket===generation&&ctx.currentTime-request<delay+.12)
+          schedule(sim,max(0,delay-(ctx.currentTime-request)),speed,from,until);
+      });
+      return;
+    }
+    const start=ctx.currentTime+delay-from/speed,cue=sim.frames[0][0];
+    const strength=clamp(cueSpeed(sim.shot.power)/5.4,0,1);
+    const level=.045+.92*strength**.67;
+    if(!from)impactSound('tipsoft','tip','tiphard',start,cue.x,cue.z,strength,level,.92+.105*strength);
+    if(!from)fx('rubber',start+.001,cue.x,cue.z,.29*level,.88+.07*strength,1900+1500*strength);
     const impact=sim.events.find(e=>e.k==='ball');
-    if(impact&&impact.v>2.2&&sim.events.filter(e=>e.k==='ball'&&e.t-impact.t<.046).length>6)
+    if(impact&&impact.t>=from&&impact.t<=until&&impact.v>2.2&&sim.events.filter(e=>e.k==='ball'&&e.t-impact.t<.046).length>6)
       fx('cluster',start+impact.t/speed,impact.x,impact.z,.61*strength,.89+strength*.092,12800);
-    let cluster=0,last=-1,idx=0;
+    let cluster=0,last=-1,idx=0;const recent=new Map();
     for(const e of sim.events){
-      const t=start+e.t/speed, force=clamp(e.v/3.5,0,1),jitter=.985+Math.random()*.03;
+      if(e.t<from||e.t>until)continue;
+      const t=start+e.t/speed, force=clamp(e.v/5.6,0,1),jitter=.985+Math.random()*.03;
       if(e.k==='drop'){
         fx(idx++%2?'pot1':'pot2',t+.024,e.x,e.z,.43+.27*force,jitter*(.92+force*.13),11100);
       }else if(e.k==='ball'){
         cluster=e.t-last<.009?cluster+1:0;last=e.t;
-        if(cluster>4&&force<.25)continue;
-        const level=(.03+.93*force**.59)/sqrt(1+cluster*.85);
-        fx(['click2','click1','tick'][idx++%3],t+min(.012,.0012*cluster),e.x,e.z,level,jitter*(.93+.092*force),7000+11900*force);
+        if(cluster>5||cluster>2&&force<.19)continue;
+        const level=(.024+1.03*force**.57)/sqrt(1+cluster*.68);
+        impactSound('ballsoft',idx++%2?'click1':'click2','ballhard',t,e.x,e.z,force,level,jitter*(.94+.092*force));
       }else{
-        fx(e.k==='land'?'rubber':force>.71?'bank':'rubber',t,e.x,e.z,.035+.63*force**.55,jitter*(.79+.17*force),2100+force*3100);
+        // 连续接触同一表面的短脉冲只发一次声，保留两次撞袋的时间差。
+        const key=e.id+e.k;
+        if(e.t-(recent.get(key)??-1)<.008)continue;
+        recent.set(key,e.t);
+        const level=.025+.73*force**.58;
+        if(e.k==='jaw'){
+          fx('rubber',t,e.x,e.z,.73*level,jitter,3800+force*3200);
+          fx('tick',t,e.x,e.z,.32*level,1.04,7400);
+        }else if(e.k==='liner'||e.k==='lip'){
+          const lip=e.k==='lip';
+          fx(lip?'tick':'bank',t,e.x,e.z,(lip?.37:.72)*level,lip?.75:.81,lip?5300:3600);
+        }else{
+          fx(e.k==='land'?'rubber':force>.55?'bank':'rubber',t,e.x,e.z,level,jitter*(.79+.17*force),2100+force*3100);
+        }
       }
     }
     const src=ctx.createBufferSource();src.buffer=noise;src.loop=true;
-    const rolling=spatial(src,cue.x,cue.z,0,435,start);
-    for(let i=4;i<sim.frames.length;i+=5){
+    const rolling=spatial(src,cue.x,cue.z,0,435,max(0,start+from/speed));
+    for(let i=4+Math.ceil(from*sim.fps);i<min(sim.frames.length,until*sim.fps);i+=5*sim.fps/FPS){
       const a=sim.frames[i-4],b=sim.frames[i];let sum=0;
-      for(let j=0;j<b.length;j++)if(b[j].drop<0&&!b[j].y)sum+=hypot(b[j].x-a[j].x,b[j].z-a[j].z)*FPS/4;
-      rolling.gain.linearRampToValueAtTime(min(.089,.031*sqrt(sum)),start+i/FPS/speed);
+      for(let j=0;j<b.length;j++)if(b[j].drop<0&&!b[j].y)sum+=hypot(b[j].x-a[j].x,b[j].z-a[j].z)*sim.fps/4;
+      rolling.gain.linearRampToValueAtTime(min(.089,.031*sqrt(sum)),start+i/sim.fps/speed);
     }
-    const end=start+sim.duration/speed;rolling.gain.linearRampToValueAtTime(0,end);src.stop(end+.08);
+    const end=start+until/speed;rolling.gain.linearRampToValueAtTime(0,end);src.stop(end+.08);
   }
   return {init,schedule,stop,set(v){volume=v;if(master)master.gain.setTargetAtTime(v,ctx.currentTime,.013)}};
 })();

@@ -139,7 +139,7 @@ void main(){
  vec3 L=normalize(vec3(-.22-wp.x*.30,1.,-.23-wp.z*.3));
  float diff=max(0.,dot(N,L))*.44+.48+.12*max(0.,N.y);
  diff+=.12*max(0.,dot(N,normalize(vec3(.64,.58,.57))));
- float occlusion=.48+.52*smoothstep(-1.,-.07,N.y);
+ float occlusion=.66+.34*smoothstep(-1.,-.07,N.y);
  vec3 reflection=studio(reflect(-V,N));
  float fres=.045+.73*pow(1.-facing,4.);
  vec3 col=base*diff*occlusion*(1.-fres*.7);
@@ -147,7 +147,7 @@ void main(){
  col+=reflection*(.58+fres*1.32)*(1.-base*.55);
  col+=vec3(.14,.14,.135)*pow(max(0.,dot(reflect(-V,N),L)),8.);
  col+=vec3(.023,.023,.021)*sq(1.-facing);
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(col*mix(.045,1.,smoothstep(-.096,0.,wp.y)),1.);
 }`;
 function shadowMap(){
   const c=document.createElement('canvas');c.width=c.height=192;
@@ -157,7 +157,7 @@ function shadowMap(){
     for(const [p,v] of [[0,a],[.39,a*.77],[.62,a*.43],[.82,a*.13],[1,0]])grad.addColorStop(p,'rgba(0,0,0,'+v+')');
     ctx.fillStyle=grad;ctx.fillRect(0,0,192,192);
   }
-  spot(111,108,79,.41);spot(80,104,57,.37);spot(96,96,43,.91);spot(96,96,24,1.);
+  spot(110,105,73,.16);spot(81,102,54,.105);spot(96,96,38,.54);spot(96,96,21,.47);
   return new T.CanvasTexture(c);
 }
 // 球房远景绘在圆柱内壁，近景反射和投影随镜头、球的位置变化。

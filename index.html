@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101817"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>夜局台球 · 中式八球</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=3">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" hidden>
  <symbol id="s-vol" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
@@ -41,14 +41,14 @@
 <section id="play" hidden>
   <header>
     <div class="side"><button id="home" class="icon" aria-label="返回大厅"><svg><use href="#s-home"/></svg></button>
-      <button id="camera" class="small"><svg><use href="#s-eye"/></svg><span>俯身</span></button>
+      <button id="camera" class="small" aria-keyshortcuts="V"><svg><use href="#s-eye"/></svg><span>全台</span><kbd>V</kbd></button>
     </div>
     <div class="score">
       <div id="p0" class="player"></div><div class="middle"><b id="count"></b><small id="round"></small></div><div id="p1" class="player"></div>
     </div>
     <div class="side end"><button data-sound class="icon" aria-label="切换音效"></button><button data-settings class="icon" aria-label="对局设置"><svg><use href="#s-gear"/></svg></button></div>
   </header>
-  <div id="prompt"><span id="turn"></span><span id="advice"></span></div>
+  <div id="prompt"><span id="turn" role="status"></span><span id="advice"></span></div>
   <div id="actions">
     <button id="drill" class="small">球型</button>
     <button id="pick" class="small">摆球</button>
@@ -57,12 +57,13 @@
     <button id="reset" class="small">重排</button>
   </div>
   <div id="controls">
-    <button id="spin" title="击点与抬杆">
+    <button id="spin" aria-keyshortcuts="W S Q E Z X R" title="击点与抬杆">
       <span class="orb"><i class="point"></i></span><span id="spinText">中杆</span>
     </button>
-    <div class="aim"><label>瞄准微调</label><div class="tuner"><button id="less" aria-label="逆时针微调">‹</button><div id="ruler"></div><button id="more" aria-label="顺时针微调">›</button></div></div>
-    <div class="power"><label for="power">力度 <b id="powerText"></b></label><input id="power" type="range" min="1" max="100" value="90" step="1"></div>
-    <button id="shoot" class="gold">出杆<svg><use href="#s-arrow"/></svg></button>
+    <div class="keys"><span><kbd>W S</kbd>高低杆</span><span><kbd>Q E</kbd>左右塞</span><span><kbd>Z X</kbd>抬杆</span><span><kbd>R</kbd>复位</span></div>
+    <div class="aim"><label><kbd>A</kbd> 瞄准微调 <kbd>D</kbd></label><div class="tuner"><button id="less" aria-keyshortcuts="A ArrowLeft" aria-label="逆时针微调">‹</button><div id="ruler"></div><button id="more" aria-keyshortcuts="D ArrowRight" aria-label="顺时针微调">›</button></div></div>
+    <div class="power"><label for="power"><kbd>↓</kbd> 力度 <b id="powerText"></b> <kbd>↑</kbd></label><input id="power" aria-keyshortcuts="ArrowUp ArrowDown" type="range" min="1" max="100" value="90" step="1"></div>
+    <button id="shoot" class="gold" aria-keyshortcuts="Space"><span>出杆</span><kbd>空格</kbd><svg><use href="#s-arrow"/></svg></button>
   </div>
 </section>
 <div id="toast" hidden></div>
@@ -75,7 +76,7 @@
 </div>
 <div id="loading">正在布置球桌…</div>
 <script>window.addEventListener('error',()=>{const el=document.getElementById('loading');if(el&&!el.hidden)el.textContent='球桌加载失败，请启用 WebGL 2 后刷新页面'})</script>
-<script src="vendor/three.js"></script><script src="vendor/qr.js"></script>
-<script src="game/physics.js"></script><script src="game/match.js"></script><script src="game/materials.js"></script><script src="game/room.js"></script>
-<script src="game/sound.js"></script><script src="game/online.js"></script><script src="game/play.js"></script>
+<script src="vendor/three.js?v=3"></script><script src="vendor/qr.js"></script>
+<script src="game/physics.js?v=3"></script><script src="game/match.js?v=3"></script><script src="game/materials.js?v=3"></script><script src="game/room.js?v=3"></script>
+<script src="game/sound.js?v=3"></script><script src="game/online.js?v=3"></script><script src="game/play.js?v=3"></script>
 </body></html>

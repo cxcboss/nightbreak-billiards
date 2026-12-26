@@ -8,13 +8,13 @@ function targets(g,player=g.turn){
   return list.length?list:[g.balls[8]];
 }
 function canPlace(balls,id,x,z,behind=false){
-  return Number.isFinite(x)&&Number.isFinite(z)&&abs(x)<=X-R&&abs(z)<=Z-R&&(!behind||x<=-.635)
+  return Number.isFinite(x)&&Number.isFinite(z)&&abs(x)<=X-R&&abs(z)<=Z-R&&(!behind||x<=TABLE.string-X)
     &&!holes.some(([px,pz])=>hypot(x-px,z-pz)<.075)
     &&!balls.some(b=>b.id!==id&&b.drop<0&&hypot(b.x-x,b.z-z)<D+.00008);
 }
 function spot(balls,id,behind=false){
   for(let n=0;n<40;n++)for(const sign of [1,-1]){
-    const x=(id?.635:-.715)+n*D*1.01*sign;
+    const x=(id?X-TABLE.string:-.715)+n*D*1.01*sign;
     if(canPlace(balls,id,x,0,behind)){balls[id]=ball(id,x,0);return}
   }
   for(let z=-.5;z<.6;z+=.075)for(let x=-1.2;x<1.2;x+=.075)if(canPlace(balls,id,x,z,behind)){balls[id]=ball(id,x,z);return}
@@ -32,7 +32,7 @@ function resolve(g,r){
   else if(pots.includes(0))foul='白球落袋';
   else if(first<1)foul='未碰到目标球';
   else if(!opener&&!legal.includes(first))foul=first===8?'提前碰到黑 8':'先碰了对方的球';
-  else if(g.hand===2&&g.balls[first].x<-.635&&!r.crossed)foul='未越过开球线';
+  else if(g.hand===2&&g.balls[first].x<TABLE.string-X&&!r.crossed)foul='未越过开球线';
   else if(!pots.length&&!railAfter)foul='碰球后没有球碰库';
   if(pots.includes(8)||r.off.includes(8)){
     if(opener)spot(n.balls,8);
@@ -74,7 +74,7 @@ function clearPath(balls,x,z,tx,tz,skip){
 function pocketLine(b,j){
   const [x,z]=holes[j],mx=Math.sign(x),mz=Math.sign(z);
   // 薄切时瞄袋口内沿，避免擦上袋角。
-  const dx=x-b.x-.032*mx,dz=z-b.z-(mx?.032:.011)*mz,d=hypot(dx,dz);
+  const dx=x-b.x-(cornerBack+.012)*mx,dz=z-b.z-(mx?cornerBack+.012:sideBack-.008)*mz,d=hypot(dx,dz);
   return {ux:dx/d,uz:dz/d,d,x:b.x+dx,z:b.z+dz};
 }
 function cutAngle(w,b,j){
@@ -84,7 +84,7 @@ function cutAngle(w,b,j){
 function looks(g,allowPlace=false){
   const list=[],a=g.balls,w=a[0];
   for(const b of targets(g)){
-    if(g.hand===2&&b.x<-.635)continue;
+    if(g.hand===2&&b.x<TABLE.string-X)continue;
     for(let j=0;j<6;j++){
       const {ux,uz,d,x,z}=pocketLine(b,j);
       if((j%3===1&&abs(uz)<.43)||!clearPath(a,b.x,b.z,x,z,b.id))continue;

@@ -122,3 +122,30 @@ h2{font-size:25px;letter-spacing:.06em;margin-bottom:21px;line-height:1.3}
 #invite{display:grid;gap:14px}
 .segEnd{display:flex;gap:10px}.segEnd button{flex:1}
 #table{touch-action:none}
+#play.rival .player.active strong,#play.rival #turn{color:#8ddfe9}
+#play.rival .player.active strong:before{background:#8ddfe9;box-shadow:0 0 8px #8ddfe980}
+#play.rival #prompt{border-color:#80deeb59;background:#0b2228f2}
+#prompt{max-width:96vw}#advice{overflow:hidden;text-overflow:ellipsis}
+#turn{flex:none}#controls.blocked #shoot{letter-spacing:.03em}
+#controls.blocked #shoot kbd,#controls.blocked #shoot svg{display:none}
+kbd,.keys{display:none}
+@media (any-pointer:fine) and (min-width:850px){
+ #controls{gap:clamp(19px,3.4vw,61px)}
+ kbd{display:inline-block;font:500 11px/17px ui-monospace,monospace;text-align:center;min-width:19px;letter-spacing:.02em;border:1px solid #e4eddc38;padding:0 4px;border-radius:5px;color:#e0e7df;background:#ffffff09;vertical-align:1px}
+ #controls label kbd{margin:0 5px}
+ #spin{min-width:133px;justify-content:flex-start}
+ .keys{display:grid;grid-template-columns:1fr 1fr;gap:7px 13px;white-space:nowrap;font-size:11px;color:#becac4;margin-left:calc(-1 * clamp(12px,2vw,36px))}
+ .keys kbd{width:35px;margin-right:6px}
+ #shoot kbd{border-color:#5630094d;color:#44290e;font:600 11px/19px sans-serif;padding:0 6px}
+ #shoot svg{display:none}
+}
+@media (any-pointer:fine) and (min-width:850px) and (max-width:1080px){
+ #controls{gap:2.2vw}.aim,.power{width:18vw}#spin{min-width:108px;gap:8px;font-size:12px}.keys{column-gap:7px;margin-left:-1vw}
+}
+@media (max-width:720px) and (max-aspect-ratio:1/1){
+ #actions{max-width:calc(100% - 95px);gap:4px}
+ #actions button{flex:1;min-width:0;padding:0 clamp(5px,1.8vw,9px)}
+}
+@media (max-width:849px) and (min-aspect-ratio:1/1){
+ #controls{gap:3vw}#spin{min-width:78px;gap:6px;font-size:11px}
+}
