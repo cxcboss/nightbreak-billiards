@@ -2,6 +2,10 @@
 // 版本对比与自动测试共用。比球片段从回程开始，两球都已滚动。
 const lagStart=[[.5138,-.2983,-.57587,.02738],[.4495,.377,-.44491,.00528]];
 const runSample=key=>{
+  if(typeof rollIn!=='undefined'&&Object.hasOwn(rollIn,key)){
+    const balls=rollIn[key].map(([x,z,vx,vz],id)=>({...ball(id,x,z),vx,vz,sx:vx,sz:vz}));
+    return simulate(balls,null);
+  }
   if(key==='lag'){
     const a=lagStart.map(([x,z,vx,vz],id)=>({...ball(id,x,z),vx,vz,sx:vx,sz:vz}));
     return simulate(a,null);

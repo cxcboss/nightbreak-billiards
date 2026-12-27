@@ -1,15 +1,54 @@
 'use strict';
 // 所有发声均由实际碰撞事件驱动。把开球时密集的球堆碰撞分成可辨的瞬态。
 const sound=(()=>{
-  const files=['tip','tipsoft','tiphard','ballsoft','ballhard','click1','click2','rubber','bank','pot1','pot2','cluster','tick'];
-  const raw=files.map(f=>fetch('sounds/'+f+'.wav').then(r=>r.arrayBuffer()).catch(()=>null));
-  let ctx,bus,master,echo,noise,volume=.8,loading,ready=false,generation=0,playing=[];
-  const data={};
+  const files=['tip','tiphard','tipsoft','rubber','ballhard','click1','click2','cluster','ballsoft','bank','pot1','pot2','tick'];
+  // 单次请求，按声音出现的先后流式解包。可先解码击球声，进袋声无需阻塞第一杆。
+  const pending={},samples={};
+  for(const k of files)samples[k]=new Promise(resolve=>pending[k]=resolve);
+  async function unpack(){
+    const r=await fetch('sounds/pack-v5.bin',{priority:'low'});
+    if(!r.ok||!r.body)throw Error('audio');
+    const reader=r.body.getReader(),header=files.length*4;
+    let buffer=new Uint8Array(header),offset=0,next=0,sizes;
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      let i=0;
+      while(i<value.length){
+        const take=Math.min(value.length-i,buffer.length-offset);
+        buffer.set(value.subarray(i,i+take),offset);i+=take;offset+=take;
+        if(offset<buffer.length)continue;
+        if(!sizes){
+          const v=new DataView(buffer.buffer);
+          sizes=files.map((_,j)=>v.getUint32(4*j,true));
+          if(sizes.some(n=>n<4||n>262144))throw Error('audio size');
+        }else{
+          if(new DataView(buffer.buffer).getUint32(0)!==0x664c6143)throw Error('audio data');
+          pending[files[next++]](buffer.buffer);
+          if(next===files.length)return;
+        }
+        buffer=new Uint8Array(sizes[next]);offset=0;
+      }
+    }
+    throw Error('audio incomplete');
+  }
+  unpack().catch(()=>{for(const k of files)pending[k](null)});
+  let ctx,bus,master,echo,noise,volume=.8,loading,generation=0,playing=[];
+  const data={},decoding={};
+  async function decode(k){
+    const packed=await samples[k];
+    if(packed)try{return data[k]=await ctx.decodeAudioData(packed)}catch{}
+    // 旧浏览器或音效包不可用时，逐个回退至原始 WAV。
+    try{
+      const wav=await fetch('sounds/'+k+'.wav');
+      return data[k]=await ctx.decodeAudioData(await wav.arrayBuffer());
+    }catch{return null}
+  }
   function init(context){
     if(!ctx){
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC)return;
-      ctx=context||new AC({latencyHint:'interactive'});
+      ctx=context||unlockedAudio||new AC({latencyHint:'interactive'});
       bus=ctx.createGain();master=ctx.createGain();
       const limit=ctx.createDynamicsCompressor();
       limit.threshold.value=-10;limit.knee.value=12;limit.ratio.value=6;limit.attack.value=.001;limit.release.value=.11;
@@ -22,7 +61,7 @@ const sound=(()=>{
       echo.buffer=ir;const wet=ctx.createGain();wet.gain.value=.24;echo.connect(wet);wet.connect(bus);
       noise=ctx.createBuffer(1,rate,rate);const buf=noise.getChannelData(0);
       for(let i=0;i<rate;i++)buf[i]=Math.random()*2-1;
-      loading=Promise.all(raw.map(async(f,i)=>{const bytes=await f;if(bytes)try{data[files[i]]=await ctx.decodeAudioData(bytes)}catch{}})).then(()=>{ready=true});
+      loading=Promise.all(files.map(k=>decoding[k]=decode(k)));
     }
     if(ctx.state==='suspended'&&ctx.resume&&!ctx.startRendering)ctx.resume().catch(()=>{});
     return loading;
@@ -36,7 +75,13 @@ const sound=(()=>{
     src.start(time);playing.push(src);return gain;
   }
   function fx(k,time,x,z,level,pitch=1,cut=18500){
-    if(!data[k])return;
+    if(!data[k]){
+      const shot=generation;
+      decoding[k].then(buffer=>{
+        if(buffer&&shot===generation&&ctx.currentTime<=time+.12)fx(k,time,x,z,level,pitch,cut);
+      });
+      return;
+    }
     const src=ctx.createBufferSource();src.buffer=data[k];src.playbackRate.value=pitch;
     spatial(src,x,z,level,cut,time);
   }
@@ -50,14 +95,6 @@ const sound=(()=>{
   function stop(){generation++;for(const src of playing)try{src.stop()}catch{}playing=[]}
   function schedule(sim,delay=.25,speed=1,from=0,until=sim.duration){
     if(!ctx)return;stop();
-    if(!ready){
-      const ticket=generation,request=ctx.currentTime;
-      loading.then(()=>{
-        if(ticket===generation&&ctx.currentTime-request<delay+.12)
-          schedule(sim,max(0,delay-(ctx.currentTime-request)),speed,from,until);
-      });
-      return;
-    }
     const start=ctx.currentTime+delay-from/speed,cue=sim.frames[0][0];
     const strength=clamp(cueSpeed(sim.shot.power)/5.4,0,1);
     const level=.045+.92*strength**.67;

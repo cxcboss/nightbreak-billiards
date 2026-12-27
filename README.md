@@ -1,8 +1,8 @@
 # 夜局台球
 
-[手机或电脑直接开球](https://cxcboss.github.io/nightbreak-billiards/?v=4) · [试用可调视角](https://cxcboss.github.io/nightbreak-billiards/?v=4#cut) · [实战球路对照](https://cxcboss.github.io/nightbreak-billiards/comparison/?v=4) · [体验袋口回弹](https://cxcboss.github.io/nightbreak-billiards/?v=4#pocket)
+[手机或电脑直接开球](https://cxcboss.github.io/nightbreak-billiards/?v=5) · [试用可调视角](https://cxcboss.github.io/nightbreak-billiards/?v=5#cut) · [实战球路对照](https://cxcboss.github.io/nightbreak-billiards/comparison/?v=5) · [体验袋口回弹](https://cxcboss.github.io/nightbreak-billiards/?v=5#pocket)
 
-网页中式八球，支持三档人机、同屏轮流、双端好友房间和自由练球。进入「好友对局」可以创建房间，将六位房号、链接或二维码交给朋友。双方保持页面打开。客方掉线后可在原浏览器标签页用同一房号重进。房主退出或刷新会结束房间。
+网页中式八球，支持三档人机、同屏轮流、双端好友房间和自由练球。进入「好友对局」创建房间，复制邀请链接、分享或展示二维码。好友打开链接自动进房，也可以直接粘贴链接或输入六位房号按回车。双方保持页面打开。客方掉线后可在原浏览器标签页用同一房号重进。房主退出或刷新会结束房间。
 
 ### 上手
 
@@ -17,7 +17,10 @@
 
 ### 比赛复现
 
-在「自由练球 → 球型」选择[长台切 4 号](https://cxcboss.github.io/nightbreak-billiards/?v=4#cut)、[中八近球中杆](https://cxcboss.github.io/nightbreak-billiards/?v=4#rail)或[7 号角袋弹出](https://cxcboss.github.io/nightbreak-billiards/?v=4#jaw)。直接点出杆可使用估算参数。7 号球打完可以放大慢放。独牙台的可测片段来自中式九球，另有一杆中式八球，后者球桌品牌未确认。[测量记录](comparison/README.md)列出了录像、击点估计、新旧版误差和适用范围。
+V5 可以试打[高杆跟进](https://cxcboss.github.io/nightbreak-billiards/?v=5#high)、[回拉碰库](https://cxcboss.github.io/nightbreak-billiards/?v=5#low)、[左低塞](https://cxcboss.github.io/nightbreak-billiards/?v=5#left)、[右低塞](https://cxcboss.github.io/nightbreak-billiards/?v=5#right)、[左高塞大力角袋](https://cxcboss.github.io/nightbreak-billiards/?v=5#bank)，也能查看另一场比赛的[角袋弹回偏差](https://cxcboss.github.io/nightbreak-billiards/comparison/?v=5#rattle)。调参和验证依据不同场次，样本、误差和限制见[采样记录](comparison/README.md)。
+
+
+在「自由练球 → 球型」选择[长台切 4 号](https://cxcboss.github.io/nightbreak-billiards/?v=5#cut)、[中八近球中杆](https://cxcboss.github.io/nightbreak-billiards/?v=5#rail)或[7 号角袋弹出](https://cxcboss.github.io/nightbreak-billiards/?v=5#jaw)。直接点出杆可使用估算参数。7 号球打完可以放大慢放。独牙台的可测片段来自中式九球，另有一杆中式八球，后者球桌品牌未确认。[测量记录](comparison/README.md)列出了录像、击点估计、新旧版误差和适用范围。
 
 ### 本作球房规则
 
@@ -47,7 +50,7 @@
 
 ### 本地运行
 
-在项目目录执行 `python3 -m http.server 8080 --bind 127.0.0.1` 后访问 [本地球桌](http://127.0.0.1:8080/)。浏览器需支持 WebGL 2 和 Web Audio。用 `node --test tests/*.cjs` 运行录像对照、物理、规则及 AI 完局测试。GitHub Pages 使用 main 分支根目录，无需构建。
+在项目目录执行 `python3 -m http.server 8080 --bind 127.0.0.1` 后访问 [本地球桌](http://127.0.0.1:8080/)。浏览器需支持 WebGL 2 和 Web Audio。用 `node --test tests/*.cjs` 运行录像对照、物理、规则及 AI 完局测试。GitHub Pages 使用 main 分支根目录。源码入口为 app.html。改动后运行 `node tools/build.mjs` 并同时提交生成的 index.html。修改 WAV 时另需本机安装 FLAC，并用 `node tools/build.mjs --audio` 同步生成无损音效包。
 
 - `game/physics.js` 处理刚体运动、撞击、口袋与碰库。
 - `game/match.js` 处理球局规则、选球与 AI 试打。

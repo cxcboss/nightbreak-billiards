@@ -172,3 +172,11 @@ kbd,.keys{display:none}
  #look{bottom:calc(var(--foot) + var(--bottom) + 50px)}
 }
 #body .comparison{color:var(--gold);padding:6px 0;text-underline-offset:4px}
+.joinLine{display:flex;align-items:center;gap:10px}
+.joinLine #code{flex:1;min-width:0;width:0;font-size:20px;letter-spacing:.18em}
+.joinLine #code::placeholder{font-size:14px;letter-spacing:.05em}
+.joinLine #go{width:82px;flex:none}
+#qr:empty{display:none}
+#invite .segEnd button{min-width:0;width:auto}
+#lobby{background-color:transparent}
+#app:not(.ingame){background-color:#0b1916}

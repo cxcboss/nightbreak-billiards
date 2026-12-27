@@ -1,5 +1,4 @@
 'use strict';
-const $=id=>document.getElementById(id);
 const view=$('table'),renderer=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance',alpha:false});
 const scene=new T.Scene(),perspective=new T.PerspectiveCamera(33,1,.012,42);
 scene.background=new T.Color(0x05090a);
@@ -101,6 +100,32 @@ for(const sign of [-1,1]){
   box(.14,H,.043,brass,0,H/2,sign*(outerZ-.022));
   box(.113,H+.0002,.038,rubber,0,H/2,sign*(outerZ-.022));
 }
+// 球台固定部件共用世界空间材质。烘焙刚体变换后合并同材质几何，保留所有三角形与法线。
+function batchTable(){
+  const groups=new Map();
+  for(const part of scene.children){
+    if(!part.isMesh||part.material.transparent||part===room||part===floor)continue;
+    if(!groups.has(part.material))groups.set(part.material,[]);
+    groups.get(part.material).push(part);
+  }
+  for(const [mat,parts] of groups){
+    if(parts.length<2)continue;
+    const merged=new T.BufferGeometry();
+    const geos=parts.map(p=>{
+      p.updateMatrix();scene.remove(p);
+      return (p.geometry.index?p.geometry.toNonIndexed():p.geometry).applyMatrix4(p.matrix);
+    });
+    for(const name of ['position','normal','uv']){
+      const size=geos[0].attributes[name].itemSize;
+      const values=new Float32Array(geos.reduce((sum,g)=>sum+g.attributes[name].array.length,0));
+      let offset=0;
+      for(const g of geos){const src=g.attributes[name].array;values.set(src,offset);offset+=src.length}
+      merged.setAttribute(name,new geos[0].attributes[name].constructor(values,size));
+    }
+    mesh(merged,mat);
+  }
+}
+batchTable();
 // 开球线和置球点
 const baulk=box(.0013,.00008,2*Z,flat(0xd5edd7,.22),TABLE.string-X,.0002,0);
 const badge=box(.078,.001,.026,brass,-1.374,H+.0007,0);badge.rotation.y=PI/2;
@@ -253,13 +278,13 @@ function lobbyPose(){
 }
 let aspect=1,portrait=false,renderDirty=true;
 let zoomLevel=1,zoomX=0,zoomY=0;
-function unzoom(){zoomLevel=1;zoomX=zoomY=0;perspective.clearViewOffset();overhead.clearViewOffset();renderDirty=true}
+function unzoom(){zoomLevel=1;zoomX=zoomY=0;perspective.clearViewOffset();overhead.clearViewOffset();requestPaint()}
 function zoomView(scale,x,y,panX=0,panY=0){
   const w=view.clientWidth,h=view.clientHeight;
   const newZoom=clamp(scale,1,3.6);
   zoomX=clamp(zoomX+x/zoomLevel-(x+panX)/newZoom,0,w-w/newZoom);
   zoomY=clamp(zoomY+y/zoomLevel-(y+panY)/newZoom,0,h-h/newZoom);
-  zoomLevel=newZoom;renderDirty=true;
+  zoomLevel=newZoom;requestPaint();
 }
 
 function sizeView(){
@@ -267,7 +292,7 @@ function sizeView(){
   const w=view.clientWidth,h=view.clientHeight;
   renderer.setPixelRatio(min(window.devicePixelRatio||1,2.25,sqrt(4200000/(w*h))));
   renderer.setSize(w,h,false);aspect=w/h;portrait=w<h*.94;
-  perspective.aspect=aspect;perspective.updateProjectionMatrix();renderDirty=true;
+  perspective.aspect=aspect;perspective.updateProjectionMatrix();requestPaint();
 }
 function fullFrame(){
   const h=view.clientHeight,w=view.clientWidth;

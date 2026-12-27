@@ -131,7 +131,11 @@ function rebound(b,nx,nz,jaw){
   const u=b.vx*nx+b.vz*nz;
   if(u>=0)return 0;
   const tangent=-nz*b.vx+nx*b.vz+b.sy;
-  const jt=clamp(-tangent/3.5,.19*u,-.19*u);
+  // 直库接触时的摩擦上限按法向总冲量估算。侧旋会改变接触点的滑速和滑动方向。
+  // 持续擦滑时平滑降至旧的动摩擦上限。库嘴保留独立响应，不按进袋结果改变冲量。
+  const gripRatio=jaw?0:clamp((4-abs(tangent/u))*.5,0,1);
+  const limit=-.19*u*(1+TABLE.railRestitution*gripRatio);
+  const jt=clamp(-tangent/3.5,-limit,limit);
   // 7 号双碰样本只覆盖角袋。中袋库嘴和两类袋口的后衬不共用这项拟合。
   const jawRestitution=abs(b.x)>X/2?TABLE.cornerJawRestitution:TABLE.jawRestitution;
   const bounce=1+(jaw?jawRestitution-min(.096,-u*.021):TABLE.railRestitution-min(.14,-u*.031));
@@ -141,7 +145,7 @@ function rebound(b,nx,nz,jaw){
   // 仅修正滚入分量，保留低杆、侧旋和擦库时的自旋差，避免凭空增加转动能量。
   const rolling=ns*u>0?Math.sign(ns)*min(abs(ns),-u):0;
   // 斜入时沿库的摩擦也会消耗接触面的摩擦余量。这是等效拟合，并非厂商胶边数据。
-  const grip=max(0,1-(jt/(.21*u))**2);
+  const grip=max(0,1-(jt/(.22*u))**2);
   const lost=.49*ns+(jaw?0:.62*grip*rolling*clamp((1+u)/.56,0,1));
   b.sx-=nx*lost;b.sz-=nz*lost;
   return -u;
@@ -157,7 +161,7 @@ function friction(b){
     const k=speed>0?max(0,1-rollDecel(speed)*dt/speed):0;
     b.sx=b.vx*=k;b.sz=b.vz*=k;
   }
-  b.sy=Math.sign(b.sy)*max(0,abs(b.sy)-dt*min(.41,.26+.046*abs(b.sy)));
+  b.sy=Math.sign(b.sy)*max(0,abs(b.sy)-dt*min(.41,.17+.07*abs(b.sy)));
 }
 // 密集球堆会同时接触几个邻球，改用短时弹性接触而非连续的二球碰撞。
 function isTightPack(live,a,b){
