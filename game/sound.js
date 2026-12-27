@@ -135,7 +135,7 @@ const sound=(()=>{
     const rolling=spatial(src,cue.x,cue.z,0,435,max(0,start+from/speed));
     for(let i=4+Math.ceil(from*sim.fps);i<min(sim.frames.length,until*sim.fps);i+=5*sim.fps/FPS){
       const a=sim.frames[i-4],b=sim.frames[i];let sum=0;
-      for(let j=0;j<b.length;j++)if(b[j].drop<0&&!b[j].y)sum+=hypot(b[j].x-a[j].x,b[j].z-a[j].z)*sim.fps/4;
+      for(let j=0;j<b.length;j++)if(a[j]!==b[j]&&b[j].drop<0&&!b[j].y)sum+=hypot(b[j].x-a[j].x,b[j].z-a[j].z)*sim.fps/4;
       rolling.gain.linearRampToValueAtTime(min(.089,.031*sqrt(sum)),start+i/sim.fps/speed);
     }
     const end=start+until/speed;rolling.gain.linearRampToValueAtTime(0,end);src.stop(end+.08);

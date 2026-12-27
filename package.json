@@ -1,0 +1,13 @@
+{
+  "name": "nightbreak-billiards",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/*.cjs",
+    "dev:rooms": "wrangler dev --local --port 8787"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "playwright-core": "1.66.1"
+  }
+}

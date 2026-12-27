@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let gameReady=false,waitingFor='',readyNotice=null;
+let gameReady=false,waitingFor='';
 function openTable(kind){
   if(gameReady){start(kind);return}
   waitingFor=kind;
@@ -8,22 +8,21 @@ function openTable(kind){
   $('cancelWait').onclick=()=>dismiss(true);
 }
 function engineReady(){
-  gameReady=true;bindMenuButtons($('play'));lan.greet();
+  gameReady=true;bindMenuButtons($('play'));lan?.ready();
   if(unlockedAudio)sound.init();
   if(waitingFor){const kind=waitingFor;waitingFor='';start(kind)}
-  if(readyNotice&&netWait&&lan.connected())netReady(...readyNotice);
-  readyNotice=null;
 }
 const icon=id=>'<svg><use href="#s-'+id+'"/></svg>';
 const settings={volume:82,muted:false,tier:0,line:2,cloth:0,quick:true,stayLow:false,eye:97};
 try{const saved=JSON.parse(localStorage.getItem('nightbreak-v1'));if(saved)Object.assign(settings,saved)}catch{}
 function persist(){try{localStorage.setItem('nightbreak-v1',JSON.stringify(settings))}catch{}}
 let mode='',g=null,shot={},busy=null,ai=null,placing=false,lock=-1,cam=0,score=[0,0],round=1,history=[],lastPlay=null;
-let clickOutside=null,toastTimer,netPending=false,netIssue='',netDelay=0,netWait=false,turnStamp=0,drill=0;
+let clickOutside=null,toastTimer,netPending=false,netIssue='',netDelay=0,turnStamp=0,drill=0;
 const now=()=>performance.now()/1000,seed=()=>Math.floor(Math.random()*1e9);
-const localSeat=()=>mode==='online'&&!lan.host?1:0;
+const localSeat=()=>mode==='online'?lan.seat:0;
+const guidesAllowed=()=>mode!=='online'||lan.guide;
 const myTurn=()=>g&&g.winner<0&&!busy&&!ai&&!netPending&&(mode!=='online'||(lan.connected()&&g.turn===localSeat()))&&(mode!=='ai'||g.turn===0);
-const names=()=>mode==='pass'?['玩家一','玩家二']:mode==='ai'?['你',['AI · 入门','AI · 进阶','AI · 高手'][settings.tier]]:mode==='online'?(lan.host?['你','好友']:['好友','你']):['练习',''];
+const names=()=>mode==='pass'?['玩家一','玩家二']:mode==='ai'?['你',['AI · 入门','AI · 进阶','AI · 高手'][settings.tier]]:mode==='online'?(lan.seat===0?['你','挑战者']:lan.seat===1?['房主','你']:['房主','挑战者']):['练习',''];
 const action=(id,text,gold=false)=>'<button class="action '+(gold?'gold':'')+'" id="'+id+'">'+text+'</button>';
 function toast(text,ms=1950){
   clearTimeout(toastTimer);$('toast').hidden=!text;$('toast').textContent=text;
@@ -72,19 +71,25 @@ function options(){
   for(const k of ['quick','stayLow']){
     $(k).checked=settings[k];$(k).onchange=()=>{settings[k]=$(k).checked;persist()};
   }
+  if(!guidesAllowed()){
+    $('line').selectedIndex=0;$('quick').checked=false;
+    $('line').disabled=$('quick').disabled=true;
+    $('line').parentElement.before(Object.assign(document.createElement('p'),{className:'hint',textContent:'这间球房已关闭辅助线和点袋瞄准'}));
+  }
   const v=$('volume');range(v);v.oninput=()=>{range(v);settings.volume=+v.value;settings.muted=!settings.volume;setAudio()};
   $('guideHelp').onclick=help;$('done').onclick=()=>dismiss();
   if($('fullscreen'))$('fullscreen').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('当前浏览器不支持全屏'));dismiss()};
 }
 function help(){
   dialog('操作与规则',
-    '<p><b>瞄准</b>点目标球，再点袋口可对准进球线。全台和俯视可拖杆尾或球前的瞄准线，拖空白处转向。微调尺可精确修正。双指或滚轮放大，球停后恢复。瞄准线不补偿加塞和抬杆。</p>'+
+    '<p><b>瞄准</b>点目标球瞄准。允许辅助线时，再点袋口可对准进球线。全台和俯视可拖杆尾或球前的瞄准线，拖空白处转向。微调尺可精确修正。双指或滚轮放大，球停后恢复。瞄准线不补偿加塞和抬杆。</p>'+
     '<p><b>俯身观察</b>按 V 或点视角切换。竖拖球台调眼高，横拖瞄准。拖左下观察区或按住鼠标右键可上下、左右看，球杆不动。滚轮或 I / K 升降，J / L 侧看，Shift 精调，C 回正，H 站起或俯身。球滚动时仍可观察。</p>'+
     '<p><b>出杆</b>滑动力度条，点出杆。也可以从出杆键向上拖，松手击球，左滑取消。拖动出杆时横向偏移会略微带偏杆头。</p>'+
     '<p><b>击点</b>点左下角白球，上推跟进，下拉回旋，左右加塞。抬高杆尾可打弧线或跳球。电脑按 A / D 微调，按住 Shift 拖动可精调。W / S 高低杆，Q / E 左右塞，Z / X 调抬杆，R 复位击点。↑ ↓ 调力度，空格出杆，V 切视角。</p>'+
     '<p><b>比赛台尺寸</b>内沿 2540 × 1270 毫米，球径 57.15 毫米。角袋 84 毫米，中袋 87 毫米。正俯视无远近缩放。袋沿、库嘴和后衬都能改变球路。</p>'+
     '<p><b>中式八球 · 球房规则</b>开球进球或至少四颗目标球碰库才有效，否则换人重开。开球不分色，黑 8 复位。随后合法打进与首碰同组的球确定花色。</p>'+
     '<p><b>换手</b>进己方球可连打。白球落袋、球出台、首碰错误或碰球后无进球且无球碰库，判对方自由球。开球犯规限线后。</p>'+
+    '<p><b>在线对战</b>公开房可自由参赛或观战。对战中点「排队参赛」，在观众席等候上场。房主留台，队首接替挑战者。每杆 45 秒，连续两次超时判负。掉线保留座位 30 秒。</p>'+
     '<p><b>胜负</b>清完己方球，下一杆合法打进黑 8 即胜，不用指袋。提前进黑 8 或进黑 8 同时犯规即负。</p>'+action('gotIt','知道了',true));
   $('gotIt').onclick=()=>dismiss();
 }
@@ -103,62 +108,15 @@ function warmAudio(){
 }
 function activateLobby(){
   bindMenuButtons($('lobby'));
-  $('friends').onclick=friendMenu;
+  $('friends').onclick=()=>friendMenu();
   $('practice').onclick=()=>openTable('practice');
   setAudio();
   const invitation=location.hash.match(/^#room=(\d{6})$/);
   if(invitation){
     window.history.replaceState(null,'',location.pathname+location.search);
-    enterRoom(false,invitation[1]);
-  }
+    friendMenu({type:'join',code:invitation[1]});
+  }else if(location.hash==='#online'){
+    window.history.replaceState(null,'',location.pathname+location.search);friendMenu();
+  }else recoverRoom();
   performance.mark('menu-ready');
-}
-function friendMenu(){
-  lan.prepare();
-  dialog('好友对局',action('host','创建房间，邀请好友',true)+
-    '<div class="joinLine"><input id="code" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="六位房间号" aria-label="六位房间号"><button id="go" class="action" disabled>加入</button></div>'+
-    '<p class="hint">也可以直接打开好友发来的链接，或扫描房间二维码。</p>'+action('pass','同屏轮流打'));
-  $('pass').onclick=()=>openTable('pass');
-  $('host').onclick=()=>enterRoom(true,lan.makeCode());
-  const code=$('code'),go=$('go');
-  code.oninput=()=>{
-    const match=code.value.normalize('NFKC').match(/#room=(\d{6})/);
-    code.value=match?match[1]:code.value.normalize('NFKC').replace(/\D/g,'').slice(0,6);
-    go.disabled=code.value.length!==6;
-  };
-  go.onclick=()=>{if(/^\d{6}$/.test(code.value))enterRoom(false,code.value)};
-  code.onkeydown=e=>{if(e.key==='Enter')go.click()};
-}
-function enterRoom(host,code){
-  netWait=true;netIssue='';readyNotice=null;
-  dialog(host?'邀请好友':'加入房间 '+code,'<p class="hint" id="status" role="status">正在连接房间服务…</p><div id="invite"></div>'+
-    '<button class="action" id="retryRoom" hidden>重新连接</button>'+action('cancel','返回'),()=>{netWait=false;readyNotice=null;lan.end()});
-  $('cancel').onclick=()=>{dismiss(true);friendMenu()};
-  $('retryRoom').onclick=()=>enterRoom(host,lan.code||code);
-  lan.begin(host,code);
-}
-function roomOpened(code){
-  if(!netWait||!$('invite'))return;
-  const url=new URL(location.href);url.hash='room='+code;url.search='?v=5.1';
-  $('status').textContent='等待好友加入 · 扫码或输入房间号';
-  $('retryRoom').hidden=true;
-  $('invite').innerHTML='<div id="qr"></div><div id="roomCode">'+code+'</div><div class="segEnd">'+action('copy','复制邀请链接',true)+(navigator.share?action('share','分享'):'')+'</div>';
-  const copy=async()=>{try{await navigator.clipboard.writeText(url.href);if($('copy'))$('copy').textContent='链接已复制'}catch{window.prompt('邀请链接',url.href)}};
-  $('copy').onclick=copy;
-  if($('share'))$('share').onclick=()=>navigator.share({title:'夜局台球',text:'一起来打中八，房间号 '+code,url:url.href}).catch(e=>{if(e.name!=='AbortError')copy()});
-  const slot=$('qr');
-  lan.qr().then(()=>{
-    if(!slot.isConnected)return;
-    const qr=qrcode(0,'M');qr.addData(url.href);qr.make();slot.innerHTML=qr.createImgTag(5,15,'邀请好友扫码加入');
-  }).catch(()=>{slot.textContent='二维码加载失败，可用房间号或邀请链接加入'});
-}
-function netStatus(msg,retry=false){
-  if(netWait&&$('status')){
-    $('status').textContent=msg;$('retryRoom').hidden=!retry;
-  }
-  if(mode==='online'){
-    netIssue=msg;
-    if(!lan.connected()){netPending=false;cancelPreview()}
-    hud();
-  }
 }

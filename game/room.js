@@ -141,11 +141,12 @@ function chalk(x,z){
 }
 chalk(-.492,-.739);
 const inkMap=numberAtlas(),ballGeo=new T.SphereGeometry(R,64,40);
+const shadowGeo=new T.PlaneGeometry(.147,.147);
 const shade=new T.MeshBasicMaterial({map:shadowMap(),transparent:true,depthWrite:false,color:0x111719});
 const pieces=Array.from({length:16},(_,i)=>{
   const m=material(sphereShader,{id:{value:i},visibility:{value:1},color:{value:new T.Color(colors[i>8?i-8:i]).convertLinearToSRGB()},marks:{value:inkMap}});
   m.side=T.FrontSide;
-  const sphere=mesh(ballGeo,m);const shadow=horizontal(new T.PlaneGeometry(.147,.147),shade.clone(),0,.00041,0);
+  const sphere=mesh(ballGeo,m);const shadow=horizontal(shadowGeo,shade.clone(),0,.00041,0);
   shadow.renderOrder=1;
   return {sphere,shadow};
 });
@@ -238,6 +239,8 @@ function moveBalls(sim,time){
   sim.prev??=fs[0].map(b=>({...b}));
   for(let id=0;id<a.length;id++){
     const v=a[id],u=b[id],last=sim.prev[id],{sphere,shadow}=pieces[id];
+    if(v===u&&last.pose===v&&v.drop<0)continue;
+    last.pose=v===u?v:null;
     let x=v.x+(u.x-v.x)*f,z=v.z+(u.z-v.z)*f,y=R+(v.y||0)+((u.y||0)-(v.y||0))*f;
     const rx=v.rx+(u.rx-v.rx)*f,ry=v.ry+(u.ry-v.ry)*f,rz=v.rz+(u.rz-v.rz)*f;
     if(v.drop>=0){

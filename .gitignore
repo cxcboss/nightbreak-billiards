@@ -2,3 +2,6 @@
 .omx/
 node_modules/
 *.log
+.wrangler/
+server/engine.mjs
+.dev.vars

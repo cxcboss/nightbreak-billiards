@@ -275,7 +275,18 @@ function simulate(start,shot,record=true){
   // 实测片段可以从已知运动状态续算，避免为看不到的出杆虚构杆速和击点。
   const elevation=shot?cueLift(balls,shot).lift*180/PI:0;
   if(shot)Object.assign(w,strike({...shot,tilt:elevation}));
-  const save=()=>frames.push(balls.map(({x,z,y,rx,ry,rz,drop,at})=>({x,z,y,rx,ry,rz,drop,at})));
+  // 静止球在相邻采样帧共用只读姿态。逐帧渲染的增量另存，求解用球也独立。
+  function save(){
+    const last=frames[frames.length-1],frame=new Array(balls.length);
+    for(let i=0;i<balls.length;i++){
+      const {x,z,y,rx,ry,rz,drop,at}=balls[i],prev=last?.[i];
+      frame[i]=prev&&x===prev.x&&z===prev.z&&y===prev.y&&rx===prev.rx&&ry===prev.ry&&rz===prev.rz&&drop===prev.drop&&at===prev.at
+        ?prev:{x,z,y,rx,ry,rz,drop,at};
+    }
+    frames.push(frame);
+  }
+  const nextMoving=new Uint8Array(live.length+1);
+  nextMoving[live.length]=live.length;
   const event=(t,k,b,v)=>{if(record)events.push({t,k,id:b.id,x:b.x,z:b.z,v})};
   function remove(b,j,t){
     b.drop=j;b.at=t;if(j!==6)b.y=-R;
@@ -295,11 +306,16 @@ function simulate(start,shot,record=true){
         remaining-=h;continue;
       }
       let time=remaining,one=null,two=null,nx=0,nz=0,jaw=false;
+      // 每次碰撞之后重新标记活动球，静止球直接跳过静止邻居。保留原有的接触顺序。
+      for(let i=live.length-1;i>=0;i--){
+        const b=live[i];
+        nextMoving[i]=b.drop<0&&(b.vx||b.vz||b.vy||b.y)?i:nextMoving[i+1];
+      }
       for(let i=0;i<live.length;i++){
         const a=live[i];if(a.drop>=0)continue;
-        const active=a.vx||a.vz||a.vy||a.y;
-        for(let j=i+1;j<live.length;j++){
-          const b=live[j];if(b.drop>=0||(!active&&!(b.vx||b.vz||b.vy||b.y)))continue;
+        const active=nextMoving[i]===i;
+        for(let j=active?i+1:nextMoving[i+1];j<live.length;j=active?j+1:nextMoving[j+1]){
+          const b=live[j];if(b.drop>=0)continue;
           const dx=b.x-a.x,dz=b.z-a.z;
           if(abs(dx)>D+.024||abs(dz)>D+.024)continue;
           const dy=b.y-a.y,ux=b.vx-a.vx,uy=b.vy-a.vy,uz=b.vz-a.vz;

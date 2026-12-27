@@ -33,7 +33,7 @@
     <div class="subtitle">中式八球</div>
     <div class="modes">
       <button class="gold mode" id="computer"><svg><use href="#s-ai"/></svg>人机对局<svg><use href="#s-arrow"/></svg></button>
-      <button class="mode" id="friends"><svg><use href="#s-pair"/></svg>好友对局<svg><use href="#s-arrow"/></svg></button>
+      <button class="mode" id="friends"><svg><use href="#s-pair"/></svg>在线对战<svg><use href="#s-arrow"/></svg></button>
       <div class="extras"><button id="practice"><svg><use href="#s-practice"/></svg>自由练球</button><i></i><button data-help><svg><use href="#s-book"/></svg>玩法说明</button></div>
     </div>
   </div>
@@ -67,7 +67,7 @@
     </div>
     <div class="side end"><button data-sound class="icon" aria-label="切换音效"></button><button data-settings class="icon" aria-label="对局设置"><svg><use href="#s-gear"/></svg></button></div>
   </header>
-  <div id="prompt"><span id="turn" role="status"></span><span id="advice"></span></div>
+  <div id="prompt"><span id="clock" hidden></span><span id="turn" role="status"></span><span id="advice"></span></div>
   <div id="look" hidden>
     <div id="lookPad" role="group" aria-label="拖动观察，上下调眼高，左右侧看">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v7m-4-3 4-4 4 4M16 30v-7m-4 3 4 4 4-4M2 16h7m-3-4-4 4 4 4m24-4h-7m3-4 4 4-4 4"/><circle cx="16" cy="16" r="3"/></svg>
@@ -83,6 +83,8 @@
     <button id="replay" class="small"><svg><use href="#s-retry"/></svg>回放</button>
     <button id="reset" class="small">重排</button>
   </div>
+  <button hidden id="audience" class="small" aria-label="房间与观众席"></button>
+  <div hidden id="stands"><div><strong id="watchTitle"></strong><small id="watchStats"></small></div><button id="queue" class="gold"></button></div>
   <div id="controls">
     <button id="spin" aria-keyshortcuts="W S Q E Z X R" title="击点与抬杆">
       <span class="orb"><i class="point"></i></span><span id="spinText">中杆</span>

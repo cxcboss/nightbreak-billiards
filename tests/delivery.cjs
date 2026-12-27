@@ -4,9 +4,13 @@ test('发布页包含最新源文件，菜单绑定早于三维库，缓存版�
   const html=read('index.html');
   const revision=html.match(/data-build="([a-f0-9]+)"/)[1];
   assert(read('sw.js').includes("const revision='"+revision+"'"));
-  assert(html.includes(read('style.css')));
+  require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'../tools/build.mjs'),'--check']);
+  assert(html.includes('game/hall.min.js'));
+  assert(!html.includes('game/rooms.css')&&!html.includes('vendor/peerjs'));
+  assert(!html.includes('data:image/webp;base64'));
+  assert(html.includes('art/lobby-wide.webp')&&html.includes('art/lobby-narrow.webp'));
   for(const [,name] of read('app.html').matchAll(/<script src="(.*?\.js)\?/g)){
-    assert(html.includes('data-source="'+name+'">\n'+read(name)+'\n</script>'),name+' 需要重新构建');
+    assert(html.includes('data-source="'+name+'">'),name+' 缺失');
   }
   assert(!html.includes('<script src='));
   assert(html.indexOf('<script>activateLobby()')<html.indexOf('data-source="vendor/three.js"'));

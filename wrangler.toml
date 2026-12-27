@@ -1,0 +1,21 @@
+name = "nightbreak-rooms-v6"
+main = "server/worker.mjs"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "node tools/build-server.mjs"
+watch_dir = ["server", "game/physics.js", "game/match.js"]
+
+[[durable_objects.bindings]]
+name = "HALL"
+class_name = "BilliardsHall"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BilliardsHall"]
+
+[observability]
+enabled = false

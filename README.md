@@ -1,20 +1,32 @@
 # 夜局台球
 
-[手机或电脑直接开球](https://cxcboss.github.io/nightbreak-billiards/?v=5.1) · [试用可调视角](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#cut) · [实战球路对照](https://cxcboss.github.io/nightbreak-billiards/comparison/?v=5.1) · [体验袋口回弹](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#pocket)
+[手机或电脑直接开球](https://cxcboss.github.io/nightbreak-billiards/?v=6) · [试用可调视角](https://cxcboss.github.io/nightbreak-billiards/?v=6#cut) · [实战球路对照](https://cxcboss.github.io/nightbreak-billiards/comparison/?v=6) · [体验袋口回弹](https://cxcboss.github.io/nightbreak-billiards/?v=6#pocket)
 
-网页中式八球，支持三档人机、同屏轮流、双端好友房间和自由练球。进入「好友对局」创建房间，复制邀请链接、分享或展示二维码。好友打开链接自动进房，也可以直接粘贴链接或输入六位房号按回车。双方保持页面打开。客方掉线后可在原浏览器标签页用同一房号重进。房主退出或刷新会结束房间。
+[直接进入在线大厅](https://cxcboss.github.io/nightbreak-billiards/?v=6#online)
+
+网页中式八球，支持三档人机、同屏轮流、在线参赛、观战和自由练球。
+
+### 在线对战
+
+- 默认公开、关闭辅助线。可自定义房名，留空自动取名。私密房也在列表里，参赛和观战都需要房主设置的 4 位数字密码。房名对所有人可见，请勿填写个人信息或密码。
+- 列表实时更新。点「参赛」占空位，点「观战」进入观众席。已有两位选手时，点「排队参赛」可以边看边等，也可以取消。房主能看到报名提示和排队人数。比分按房主与历任挑战者累计。
+- 观众能切换全台与俯视、缩放，查看局数、杆数和排队顺位。队首在结算 8 秒后接替挑战者，上局挑战者转为观众。无人排队时，两位选手均同意才会再战。若双方 2 分钟内未再战，房间关闭。
+- 每杆从球停后计时 45 秒。开球超时换人开球，其余超时判对方自由球。同一名玩家连续两次轮到自己却超时，本局判负。掉线时暂停出杆倒计时，给断线方 30 秒恢复，用原标签页刷新也能自动重连。排队期间短暂掉线保留顺位 12 秒，换人时跳过不在线的玩家。
+- 挑战者主动退出或断线到期时，房主获胜，可在原房间等待下位挑战者。房主主动离开或断线到期，挑战者获胜并关闭房间。已分胜负的局不会重复计分。
+- 可复制邀请链接、展示二维码、粘贴链接或输入六位房号。满员时邀请链接和房号默认进入观众席。密码需另行告知。房主勾选允许辅助线后，双方可以根据各自偏好选择线长。房间规则不覆盖单机设置。
+- 联机需两端使用新版。旧版好友房间使用不同的协议，不会出现在大厅。
 
 ### 加载和联机
 
 [查看冷启动、缓存、联机和绘制实测](comparison/performance.md)
 
 - 先送达可操作的大厅。开始对局时如果球桌仍在载入，可以返回改选，完成后自动上桌。初始画面来自游戏自身渲染，随后使用完整实时画面。球桌固定部件合并绘制。静止时暂停重绘，AI 试打优先在独立线程执行。
-- 第一次完整打开后，页面会在空闲时安装单机资源缓存。建议收藏带版本的试玩链接。支持 Service Worker 且本地缓存仍保留时，可断网重开人机和自由练球，好友房间仍需网络。邀请链接包含房号，缓存只保留球房入口、音效包和图标。
-- 好友对局双方使用同一版。访客出杆立即试算播放，房主确认后使用房主结算，确认超时会请求同步。双方的瞄准更新以约 33 毫秒为间隔合并，停止拖动后仍提交最终角度。
+- 第一次完整打开后，页面会在空闲时安装单机资源缓存。建议收藏带版本的试玩链接。支持 Service Worker 且本地缓存仍保留时，可断网重开人机和自由练球，在线对战仍需网络。离线缓存只保留入口、预览图、音效包和图标。
+- 双方均在本地立即播放出杆，服务器以相同的 720 Hz 物理求解和球房规则判定结果。瞄准更新按约 33 毫秒的间隔合并，静止后仍发送最终角度。玩家中途进入观战时，按已经过去的时间继续播放。
 
 ### 上手
 
-- 点目标球，再点袋口可对准几何进球线。实际球路还会受塞量、摩擦和碰撞影响。全台和俯视下，直接拖动球杆或白球前方的瞄准线。拖动空白处可转向。双指或鼠标滚轮可放大，球停后恢复。微调尺每 30 像素转 0.1°。
+- 允许辅助时，点目标球再点袋口可对准几何进球线。实际球路还会受塞量、摩擦和碰撞影响。全台和俯视下，直接拖动球杆或白球前方的瞄准线。拖动空白处可转向。双指或鼠标滚轮可放大，球停后恢复。微调尺每 30 像素转 0.1°。
 - 点左下方的白球，拖红点选择击点。上方为高杆，下方为低杆，左右加塞。调整抬杆角度可以练弧线球、跳球。
 - 调好力度点「出杆」，或从出杆键向上拖后松手，向左划出可取消。用拖动方式时，明显的横向偏移会带来小幅出杆误差。点按出杆不加随机误差。
 - 电脑用 A / D 或 ← / → 转杆，单击调 0.012°，同时按 Shift 调 0.003°。W / S 调高低杆，Q / E 加左右塞，Z / X 调抬杆，R 重置击点与抬杆，↑ / ↓ 调力度，空格出杆，V 换视角。
@@ -25,10 +37,10 @@
 
 ### 比赛复现
 
-V5 可以试打[高杆跟进](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#high)、[回拉碰库](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#low)、[左低塞](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#left)、[右低塞](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#right)、[左高塞大力角袋](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#bank)，也能查看另一场比赛的[角袋弹回偏差](https://cxcboss.github.io/nightbreak-billiards/comparison/?v=5.1#rattle)。调参和验证依据不同场次，样本、误差和限制见[采样记录](comparison/README.md)。
+V5 可以试打[高杆跟进](https://cxcboss.github.io/nightbreak-billiards/?v=6#high)、[回拉碰库](https://cxcboss.github.io/nightbreak-billiards/?v=6#low)、[左低塞](https://cxcboss.github.io/nightbreak-billiards/?v=6#left)、[右低塞](https://cxcboss.github.io/nightbreak-billiards/?v=6#right)、[左高塞大力角袋](https://cxcboss.github.io/nightbreak-billiards/?v=6#bank)，也能查看另一场比赛的[角袋弹回偏差](https://cxcboss.github.io/nightbreak-billiards/comparison/?v=6#rattle)。调参和验证依据不同场次，样本、误差和限制见[采样记录](comparison/README.md)。
 
 
-在「自由练球 → 球型」选择[长台切 4 号](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#cut)、[中八近球中杆](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#rail)或[7 号角袋弹出](https://cxcboss.github.io/nightbreak-billiards/?v=5.1#jaw)。直接点出杆可使用估算参数。7 号球打完可以放大慢放。独牙台的可测片段来自中式九球，另有一杆中式八球，后者球桌品牌未确认。[测量记录](comparison/README.md)列出了录像、击点估计、新旧版误差和适用范围。
+在「自由练球 → 球型」选择[长台切 4 号](https://cxcboss.github.io/nightbreak-billiards/?v=6#cut)、[中八近球中杆](https://cxcboss.github.io/nightbreak-billiards/?v=6#rail)或[7 号角袋弹出](https://cxcboss.github.io/nightbreak-billiards/?v=6#jaw)。直接点出杆可使用估算参数。7 号球打完可以放大慢放。独牙台的可测片段来自中式九球，另有一杆中式八球，后者球桌品牌未确认。[测量记录](comparison/README.md)列出了录像、击点估计、新旧版误差和适用范围。
 
 ### 本作球房规则
 
@@ -54,15 +66,19 @@ V5 可以试打[高杆跟进](https://cxcboss.github.io/nightbreak-billiards/?v=
 
 球杆长 1.48 米、质量 540 克和石板厚度 45 毫米为本作取值。台呢摩擦、皮头和胶边恢复系数、库嘴圆角、后衬角度及弹性为近似建模，参数范围参考[台球物理参数资料](https://drdavepoolinfo.com/FAQ/physics/physical-properties/)。尚未用独牙实桌和高速摄影标定。杆身弯曲、皮头打滑、台呢磨损及袋内深处的运动均未完整模拟。
 
-房间使用 [PeerJS](https://peerjs.com/docs/) 公共信令和 WebRTC 数据通道，双方之间传输游戏操作与球局状态，房主端结算。仅联机时初始化，游戏不访问麦克风和摄像头。设备所在网络需要允许建立 WebRTC 连接，部分公司网络、运营商网络可能无法连通。只和信任的朋友分享房号。单机、同屏模式不需要连接房间服务。
+房间服务通过加密 WebSocket 收发操作和状态，使用 Cloudflare Workers 与 Durable Objects 管理实时房间。口令以加盐摘要保存在服务端，房间关闭时删除对应记录。四位密码仅适合临时球局，勿复用其他账户密码。游戏不使用麦克风或摄像头。主要网络依赖为 GitHub Pages 与 workers.dev，实际速度与连通性受所在网络影响。当前为单个大厅，规模受服务额度和同时连接数限制。
 
 ### 本地运行
 
-在项目目录执行 `python3 -m http.server 8080 --bind 127.0.0.1` 后访问 [本地球桌](http://127.0.0.1:8080/)。浏览器需支持 WebGL 2 和 Web Audio。用 `node --test tests/*.cjs` 运行录像对照、物理、规则及 AI 完局测试。GitHub Pages 使用 main 分支根目录。源码入口为 app.html。改动后运行 `node tools/build.mjs` 并同时提交生成的 index.html 和 sw.js 内的版本标记。修改 WAV 时另需本机安装 FLAC，并用 `node tools/build.mjs --audio` 同步生成无损音效包。
+需要 Node.js 22 或更高版本。先执行 `npm ci`，再运行 `npm run build`、`npm test`。用 `python3 -m http.server 8080 --bind 127.0.0.1` 启动静态服务，访问[本地球桌](http://127.0.0.1:8080/)。浏览器需支持 WebGL 2 和 Web Audio。联机开发另需安装 Wrangler 4，执行 `npm run dev:rooms` 启动本机 8787 端口的房间服务。两个服务均启动后，安装了 Chrome 的电脑可运行 `node tools/verify-rooms.cjs` 实测多人流程。
+
+GitHub Pages 使用 main 分支根目录。入口源码为 app.html。修改后运行 `npm run build` 并提交生成的 index.html、game/hall.min.js 和 sw.js。修改 WAV 时另需安装 FLAC，并用 `node tools/build.mjs --audio` 生成无损音效包。服务端、物理或规则有改动时，还需由项目维护者在对应账户执行 `wrangler deploy`。Wrangler 构建会自动从游戏源码生成服务端求解器。
 
 - `game/physics.js` 处理刚体运动、撞击、口袋与碰库。
 - `game/match.js` 处理球局规则、选球与 AI 试打。
 - `game/materials.js` 及 `game/room.js` 负责渲染和镜头。
-- `game/play.js`、`game/online.js`、`game/sound.js` 分别处理操作与球局、联机和音效。
+- `game/play.js`、`game/sound.js` 处理操作与球局、音效。
+- `game/online.js`、`game/rooms.js` 和 `game/rooms.css` 负责联机加载、大厅与对局界面。
+- `server/hall.mjs` 管理房间、授权、排队和计时，`server/worker.mjs` 接入 WebSocket。
 - `sounds/` 的短音效由 Sound 生成，经裁切、混音、响度和触发时机调整。滚动底噪和房间混响由 Web Audio 生成。
-- `vendor/` 随附 Three.js 0.180.0、PeerJS 1.5.5、qrcode-generator 1.4.4 及许可信息。
+- `vendor/` 随附 Three.js 0.180.0、qrcode-generator 1.4.4 及许可信息。另保留旧版页面引用的 PeerJS 1.5.5。

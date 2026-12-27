@@ -1,74 +1,4 @@
 'use strict';
-// 房主发送静止台面快照。在交给界面和物理引擎之前先检查字段及范围。
-function validGame(x){
-  return x&&[0,1].includes(x.turn)&&[-1,0,1].includes(x.winner)&&[0,1,2].includes(x.hand)
-    &&Number.isSafeInteger(x.shots)&&x.shots>=0&&Number.isSafeInteger(x.seed)&&Number.isSafeInteger(x.run)
-    &&Array.isArray(x.groups)&&x.groups.length===2&&x.groups.every(g=>[0,1,2].includes(g))
-    &&typeof x.reason==='string'&&x.reason.length<80&&Array.isArray(x.balls)&&x.balls.length===16
-    &&x.balls.every((b,i)=>b&&b.id===i&&['x','y','z','vx','vy','vz','sx','sy','sz','rx','ry','rz','at'].every(k=>Number.isFinite(b[k]))
-      &&abs(b.x)<1.5&&abs(b.z)<.9&&b.y===0&&!(b.vx||b.vy||b.vz||b.sx||b.sy||b.sz)
-      &&Number.isInteger(b.drop)&&b.drop>=-1&&b.drop<=6);
-}
-function netReady(host,m){
-  if(!gameReady){readyNotice=[host,m];return}
-  if(!host&&(!validGame(m.g)||!Number.isSafeInteger(m.seq)||!Number.isSafeInteger(m.round)||
-    !Array.isArray(m.score)||m.score.length!==2||!m.score.every(Number.isSafeInteger))){
-    lan.end();netStatus('房间版本不兼容，请重新建房');return;
-  }
-  cancelPreview();clearTimeout(syncTimer);
-  netWait=false;netIssue='';netPending=false;
-  if(host){
-    if(mode!=='online')start('online');
-    syncGame();hud();requestPaint();
-  }else{
-    if(mode!=='online')start('online');
-    dismiss();busy=ai=null;sound.stop();g=m.g;score=m.score;round=m.round;turnStamp=m.seq;
-    newTurn(true);if(g.winner>=0)endDialog();
-  }
-}
-function syncGame(){
-  if(!lan.host||!g)return;
-  const state=busy?.after||g;
-  const points=score.slice();if(busy&&state.winner>=0)points[state.winner]++;
-  lan.send({type:'sync',g:state,score:points,round,seq:turnStamp});
-}
-function validShot(s){
-  return s&&['angle','top','side','power','tilt','error','wx','wz'].every(k=>Number.isFinite(s[k]))&&s.power>=1&&s.power<=100&&s.tilt>=0&&s.tilt<=70&&hypot(s.top,s.side)<=1.0001&&abs(s.error)<.03&&abs(s.angle)<100&&abs(s.wx)<=X&&abs(s.wz)<=Z;
-}
-function netMessage(m){
-  if(mode!=='online')return;
-  if(m.type==='refresh'&&lan.host){syncGame();return}
-  if(m.type==='leave'){lan.end();netStatus('对方已离开，点击左上角返回大厅');return}
-  if(m.type==='again'&&lan.host&&g.winner>=0){again();return}
-  if(m.type==='peek'&&!busy&&g.turn!==localSeat()&&m.seq===turnStamp&&validShot(m.shot)){
-    shot=m.shot;
-    if((g.hand||!g.shots)&&canPlace(g.balls,0,shot.wx,shot.wz,g.hand===2||!g.shots)){g.balls[0]=ball(0,shot.wx,shot.wz);showBalls(g.balls)}
-    requestPaint();controls();return;
-  }
-  if(m.type==='request'&&lan.host){
-    // 预测端可能先播完上一杆。房主在同一回合结算后再接下一杆，避免吞掉连杆。
-    if(busy&&m.seq===turnStamp&&busy.after.turn===1&&busy.after.winner<0&&validShot(m.shot)){
-      busy.queued=m;return;
-    }
-    if(m.seq!==turnStamp||g.turn!==1||busy||g.winner>=0||!validShot(m.shot)){syncGame();return}
-    if(g.hand||!g.shots){
-      if(!canPlace(g.balls,0,m.shot.wx,m.shot.wz,g.hand===2||!g.shots)){syncGame();return}
-      g.balls[0]=ball(0,m.shot.wx,m.shot.wz);showBalls(g.balls);
-    }
-    fire(m.shot);return;
-  }
-  if(m.type==='shot'&&!lan.host&&m.seq===turnStamp+1&&validShot(m.shot)&&validGame(m.before)&&validGame(m.after)){
-    clearTimeout(syncTimer);
-    // 访客已按本地输入出杆。收到同序号的确认时只接管终局，不重播动作和音效。
-    if(busy?.predicted===m.seq&&netPending){
-      busy.after=m.after;busy.predicted=0;turnStamp=m.seq;netPending=false;netIssue='';
-      hud();requestPaint();return;
-    }
-    if(busy)finishMove(true);
-    g=m.before;showBalls(g.balls);netPending=false;turnStamp=m.seq;
-    fire(m.shot,m.after);
-  }
-}
 function packageShot(){return {...shot,wx:g.balls[0].x,wz:g.balls[0].z}}
 let previewTimer=0,syncTimer=0;
 function cancelPreview(){clearTimeout(previewTimer);previewTimer=0}
@@ -84,13 +14,15 @@ function changed(){
   if(wait<=0)previewAim();
   else previewTimer=setTimeout(previewAim,wait);
 }
-$('home').onclick=()=>dialog('离开球桌？','<p>当前球局将结束。</p>'+action('stay','继续对局',true)+action('leave','返回大厅'),()=>{});
-$('shade').addEventListener('click',e=>{if(e.target.id==='stay')dismiss();if(e.target.id==='leave')home()});
-function home(){
+$('home').onclick=()=>mode==='online'?lan.leaveMenu():dialog('离开球桌？','<p>当前球局将结束。</p>'+action('stay','继续对局',true)+action('leave','返回大厅'),()=>{});
+$('shade').addEventListener('click',e=>{if(e.target.id==='stay')dismiss();if(e.target.id==='leave')mode==='online'?lan.back():home()});
+function home(keepRoom=false){
   planner?.terminate();planner=null;
   cancelPreview();clearTimeout(syncTimer);
-  dismiss();if(mode==='online'){lan.send({type:'leave'});lan.end()}
-  cancelInput();fadeLayer?.remove();mode='';g=busy=ai=lastPlay=null;history=[];netWait=netPending=false;toast('');sound.stop();
+  dismiss();if(mode==='online'&&keepRoom!==true)lan.end();
+  $('app').classList.remove('watching');$('controls').hidden=false;
+  for(const id of ['audience','clock','stands'])$(id).hidden=true;
+  cancelInput();fadeLayer?.remove();mode='';g=busy=ai=lastPlay=null;history=[];netPending=false;toast('');sound.stop();
   $('app').classList.remove('ingame');$('play').hidden=true;$('lobby').hidden=false;
   sizeView();lobbyPose();requestPaint();
 }
@@ -103,10 +35,10 @@ function fresh(p){
   unzoom();dismiss();busy=ai=null;lastPlay=null;history=[];sound.stop();g=newGame(seed(),p);newTurn(true);
 }
 function again(){
-  if(mode==='online'&&!lan.host){lan.send({type:'again'});return}
-  round++;turnStamp++;fresh((round-1)%2);if(mode==='online')syncGame();
+  round++;turnStamp++;fresh((round-1)%2);
 }
 function endDialog(){
+  if(mode==='online'){lan.result();return}
   dialog(names()[g.winner]+'获胜','<p id="resultReason"></p><div class="center">'+score.join('　∶　')+'</div>'+action('again','再来一局',true)+action('lobbyBack','返回大厅'),null);
   $('resultReason').textContent=g.reason;$('again').onclick=again;$('lobbyBack').onclick=home;
 }
@@ -157,7 +89,7 @@ function hud(){
     el.innerHTML=practice?i?'<strong>已进 '+(g.balls.filter(b=>b.drop>=0).length-(g.initialOut||0))+' 球</strong>':'<strong>自由练球</strong>':'<strong>'+names()[i]+(group?' · '+(all[0].id===8?'黑 8':groupName[group]):'')+'</strong><div>'+remain+'</div>';
   }
   $('count').textContent=practice?g.shots+' 杆':score.join(' : ');
-  $('round').textContent=practice?'练习':mode==='online'?'房间 '+lan.code:'第 '+round+' 局';
+  $('round').textContent=practice?'练习':'第 '+round+' 局';
   const player=names()[g.turn],opponent=!practice&&g.turn!==localSeat();
   $('play').classList.toggle('rival',opponent);
   let turn='轮到'+player+(!g.shots?'开球':placing?'摆自由球':'击球');
@@ -169,6 +101,7 @@ function hud(){
   else if(!mine)turn=player+'瞄准中';
   $('turn').textContent=turn;
   $('advice').textContent=netIssue||(busy?'':practice&&placing?'拖动任意球，完成后点「瞄准」':g.hand&&mine&&placing?(g.hand===2?'在线后拖动白球':'拖动白球，点「瞄准」'):(g.reason||(!g.shots?'滑动力度条，点出杆':'点球瞄准，拖动微调')));
+  if(mode==='online')lan.hud();
   shootLabel();
   $('camera').disabled=!!busy?.detail;
   $('look').hidden=cam!==1;
@@ -271,7 +204,7 @@ function setupPractice(which){
 }
 $('drill').onclick=()=>{
   const choices=['整桌开球','高低杆走位','左右塞碰库','跳球解障','弧线球','袋口回弹',...matchDrills.map(d=>d.label)];
-  const report='<a class="hint comparison" href="comparison/?v=5#'+(matchDrills[drill-6]?.key||'cut')+'" target="_blank" rel="noopener">查看录像采样与游戏球路对照 ↗</a>';
+  const report='<a class="hint comparison" href="comparison/?v=6#'+(matchDrills[drill-6]?.key||'cut')+'" target="_blank" rel="noopener">查看录像采样与游戏球路对照 ↗</a>';
   dialog('选择练习球型',choices.map((s,i)=>(i===6?'<p class="hint">比赛复现 · 根据录像估算球位和杆法</p>':i===14?'<p class="hint">其他场次验证 · 保留模拟偏差</p>':'')+action('pose'+i,s,i===drill)).join('')+report);
   choices.forEach((_,i)=>$('pose'+i).onclick=()=>setupPractice(i));
 };
@@ -297,19 +230,19 @@ $('replay').onclick=()=>{
   }
   beginMotion(s,sim,after,true,detail);busy.restore=keepShot;
 };
-function beginMotion(s,sim,after,replay=false,detail=null){
+function beginMotion(s,sim,after,replay=false,detail=null,offset=0){
   const pulled=back;cancelInput();toast('');shot={...s};
   const speed=detail?.1:replay?.4:1,lead=detail?0:pulled>0?.086:.14+.14*s.power/100;
-  busy={after,sim,s,start:now(),speed,lead,replay,detail,pulled,player:g.turn};
+  busy={after,sim,s,start:now()-offset,speed,lead,replay,detail,pulled,player:g.turn};
   ai=null;placing=false;lock=-1;
-  sound.schedule(sim,lead,speed,detail?.from,detail?.until);hud();requestPaint();
+  sound.schedule(sim,max(0,lead-offset),speed,detail?.from??max(0,offset-lead),detail?.until);hud();requestPaint();
 }
 function fire(s,authoritative=null){
   if(busy||!g)return;
   cancelPreview();
-  const predict=mode==='online'&&!lan.host&&!authoritative;
+  const predict=mode==='online'&&!authoritative;
   if(predict){
-    if(!lan.send({type:'request',shot:s,seq:turnStamp})){netStatus('未连接到房间');return}
+    if(!myTurn()||!lan.send({type:'request',shot:s,seq:turnStamp})){toast('连接中断，正在恢复');return}
     netPending=true;
   }
   s={tilt:0,side:0,top:0,error:0,...s};
@@ -329,12 +262,11 @@ function fire(s,authoritative=null){
     const reason=sim.off.length?'球出台，可撤回':sim.pots.includes(0)?'白球落袋，已复位':pots.length?'打进 '+pots.join('、')+' 号球':out?'撞袋后衬回台，可慢放查看':rattle?'擦库嘴弹出，可慢放查看':sim.apex>.005?'最高离台 '+(sim.apex*100).toFixed(1)+' cm':'可撤回或慢动作回放';
     next={...g,shots:g.shots+1,reason,balls:a};
   }else next=authoritative||resolve(g,sim);
-  if(mode==='online'&&lan.host){turnStamp++;lan.send({type:'shot',seq:turnStamp,shot:s,before:g,after:next})}
   beginMotion(s,sim,next);
   if(predict){
     busy.predicted=turnStamp+1;
     syncTimer=setTimeout(()=>{
-      if(busy?.predicted&&netPending){netIssue='等待房主确认…';lan.send({type:'refresh'});hud()}
+      if(busy?.predicted&&netPending){netIssue='等待球桌同步…';lan.send({type:'refresh'});hud()}
     },3000);
   }
 }
@@ -346,7 +278,6 @@ function finishMove(silent=false){
   if(b.replay){if(b.detail)cam=b.detail.cam;shot=b.restore;showBalls(g.balls,true);hud();requestPaint();return}
   if(g.winner>=0){score[g.winner]++;showBalls(g.balls);hud();requestPaint();if(!silent)endDialog();return}
   newTurn();
-  if(b.queued&&lan.connected()){netMessage(b.queued);return}
   if(!silent&&g.hand)toast(g.reason+'，'+names()[g.turn]+'获得'+(g.hand===2?'线后':'')+'自由球',2500);
 }
 function updateAI(t){
@@ -385,7 +316,7 @@ function updateView(t){
   if(cam===1)lookLabel();
   rod.visible=rodShadow.visible=arm;
   if(arm)cuePose(w,a,shot.top,shot.side,distance,shot.tilt);
-  if(!busy&&g.winner<0&&myTurn())guide(g,a,placing?0:settings.line,placing,lock);
+  if(!busy&&g.winner<0&&myTurn()&&(placing||guidesAllowed()&&settings.line))guide(g,a,placing?0:settings.line,placing,lock);
   else lines.visible=false;
   paintView();
 }
@@ -420,7 +351,7 @@ function pickPoint(e){
   const limit=max(.042,view.clientWidth<540?.082:.054);
   const j=holes.findIndex(([x,z])=>hypot(p.x-x,p.z-z)<(e.pointerType==='touch'?.10:.066));
   const onBall=aim&&hypot(aim.b.x-p.x,aim.b.z-p.z)<=R;
-  if(j>=0&&lock>0&&settings.quick&&!onBall){
+  if(j>=0&&lock>0&&guidesAllowed()&&settings.quick&&!onBall){
     const b=g.balls[lock];shot.angle=cutAngle(w,b,j);
     if(trace(g.balls,shot.angle).id!==lock)toast('这条线路有遮挡或角度过薄');
   }else if(aim&&(onBall||aim.d<13||hypot(aim.b.x-p.x,aim.b.z-p.z)<limit/zoomLevel)){
