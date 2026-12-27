@@ -667,6 +667,8 @@ view.addEventListener('webglcontextrestored',()=>{sizeView();requestPaint()});
 window.addEventListener('blur',cancelInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInput()});
 setAudio();sizeView();engineReady();tint();if(!g){lobbyPose();paintView()}
+// 大厅的首帧由同一张球台预渲染。第一帧实时渲染完成后释放它。
+$('poster')?.remove();
 performance.mark('scene-ready');
 if(location.hash==='#pocket'){
   start('practice');setupPractice(5);cam=2;hud();requestPaint();
@@ -674,4 +676,11 @@ if(location.hash==='#pocket'){
 const preset=matchDrills.findIndex(d=>'#'+d.key===location.hash);
 if(preset>=0){
   start('practice');setupPractice(6+preset);cam=preset===0?1:2;hud();requestPaint();
+}
+
+// WebGL 和大厅已经可操作后再安装离线缓存。缺少权限、私密模式或缓存满时仍可正常联网开局。
+if('serviceWorker' in navigator&&document.querySelector('[data-source="game/play.js"]')){
+  window.addEventListener('load',()=>setTimeout(()=>{
+    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+  },2300),{once:true});
 }

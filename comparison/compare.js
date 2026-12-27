@@ -94,7 +94,7 @@ function change(k){
   get('description').textContent=title;get('limit').textContent=limit;
   get('source').href='https://www.bilibili.com/video/'+bid+'/?t='+t;get('source').textContent='查看原片 '+stamp+' ↗';
   get('open').textContent=rollingSample(k)?'进入球房 ↗':'上桌试打 ↗';
-  get('open').href='../?v=5'+(rollingSample(k)?'':'#'+k);
+  get('open').href='../?v=5.1'+(rollingSample(k)?'':'#'+k);
   sim=runSample(k);tracks=measureRun(k,sim);past=baseline[k];
   get('balls').replaceChildren();
   for(const id of Object.keys(observations[k])){

@@ -14,15 +14,15 @@
  <symbol id="s-pair" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 6 0 0 1 14 0m0-16a4 4 0 0 1 0 8m2 2a6 6 0 0 1 4 6"/></symbol>
  <symbol id="s-book" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14"/></symbol>
  <symbol id="s-cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
- <symbol id="s-retry" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
- <symbol id="s-practice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
  <symbol id="s-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
- <symbol id="s-home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9m-18-1v10h6v-6h4v6h6V10"/></symbol>
- <symbol id="s-eye" viewBox="0 0 24 24"><path d="M1 12Q12-4 23 12 12 28 1 12z"/><circle cx="12" cy="12" r="3.2"/></symbol>
- <symbol id="s-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
- <symbol id="s-back" viewBox="0 0 24 24"><path d="M3 10h12a6 6 0 1 1 0 12H8M9 4l-6 6 6 6"/></symbol>
- <symbol id="s-wide" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
 </svg>
+<div id="shade" hidden>
+  <article id="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+    <button id="close" class="icon" aria-label="关闭"><svg><use href="#s-cross"/></svg></button>
+    <h2 id="title"></h2><div id="body"></div>
+  </article>
+</div>
+<div id="loading" hidden></div>
 <main id="app">
 <canvas id="table" aria-label="三维台球桌，可点选目标球或拖动瞄准"></canvas>
 <section id="lobby">
@@ -38,6 +38,25 @@
     </div>
   </div>
 </section>
+<div id="toast" hidden></div>
+<script>window.addEventListener('error',e=>{if(!window.engineLoaded&&e instanceof ErrorEvent){const el=document.getElementById('loading');el.hidden=false;el.textContent='球桌加载失败，请启用 WebGL 2 后刷新页面'}})</script>
+<script src="game/menu.js?v=5"></script>
+<script src="game/online.js?v=5"></script>
+<script>activateLobby()</script>
+<!-- engine -->
+<style id="poster">
+#table{background:center / cover no-repeat url("art/lobby-wide.webp")}
+@media(max-aspect-ratio:9/10){#table{background-image:url("art/lobby-narrow.webp")}}
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+ <symbol id="s-retry" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></symbol>
+ <symbol id="s-practice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+ <symbol id="s-home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9m-18-1v10h6v-6h4v6h6V10"/></symbol>
+ <symbol id="s-eye" viewBox="0 0 24 24"><path d="M1 12Q12-4 23 12 12 28 1 12z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+ <symbol id="s-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+ <symbol id="s-back" viewBox="0 0 24 24"><path d="M3 10h12a6 6 0 1 1 0 12H8M9 4l-6 6 6 6"/></symbol>
+ <symbol id="s-wide" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+</svg>
 <section id="play" hidden>
   <header>
     <div class="side"><button id="home" class="icon" aria-label="返回大厅"><svg><use href="#s-home"/></svg></button>
@@ -74,20 +93,7 @@
     <button id="shoot" class="gold" aria-keyshortcuts="Space"><span>出杆</span><kbd>空格</kbd><svg><use href="#s-arrow"/></svg></button>
   </div>
 </section>
-<div id="toast" hidden></div>
 </main>
-<div id="shade" hidden>
-  <article id="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
-    <button id="close" class="icon" aria-label="关闭"><svg><use href="#s-cross"/></svg></button>
-    <h2 id="title"></h2><div id="body"></div>
-  </article>
-</div>
-<div id="loading" hidden></div>
-<script>window.addEventListener('error',e=>{if(!window.engineLoaded&&e instanceof ErrorEvent){const el=document.getElementById('loading');el.hidden=false;el.textContent='球桌加载失败，请启用 WebGL 2 后刷新页面'}})</script>
-<script src="game/menu.js?v=5"></script>
-<script src="game/online.js?v=5"></script>
-<script>activateLobby()</script>
-<!-- engine -->
 <script src="game/physics.js?v=5"></script><script src="game/match.js?v=5"></script>
 <script src="vendor/three.js?v=5"></script>
 <script src="game/materials.js?v=5"></script><script src="game/room.js?v=5"></script>

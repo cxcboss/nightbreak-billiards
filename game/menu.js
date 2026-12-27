@@ -8,7 +8,7 @@ function openTable(kind){
   $('cancelWait').onclick=()=>dismiss(true);
 }
 function engineReady(){
-  gameReady=true;lan.greet();
+  gameReady=true;bindMenuButtons($('play'));lan.greet();
   if(unlockedAudio)sound.init();
   if(waitingFor){const kind=waitingFor;waitingFor='';start(kind)}
   if(readyNotice&&netWait&&lan.connected())netReady(...readyNotice);
@@ -46,9 +46,13 @@ function setAudio(){
   persist();
 }
 document.addEventListener('pointerdown',()=>{if(typeof sound!=='undefined')sound.init();else warmAudio()},{capture:true});
-document.querySelectorAll('[data-sound]').forEach(el=>el.onclick=()=>{
-  settings.muted=!settings.muted;if(!settings.volume){settings.volume=82;settings.muted=false}setAudio();
-});
+function bindMenuButtons(root){
+  root.querySelectorAll('[data-sound]').forEach(el=>el.onclick=()=>{
+    settings.muted=!settings.muted;if(!settings.volume){settings.volume=82;settings.muted=false}setAudio();
+  });
+  root.querySelectorAll('[data-settings]').forEach(el=>el.onclick=options);
+  root.querySelectorAll('[data-help]').forEach(el=>el.onclick=help);
+}
 function range(el){el.style.setProperty('--percent',100*(+el.value- +el.min)/(+el.max- +el.min)+'%')}
 function tint(){
   if(!gameReady)return;
@@ -84,8 +88,6 @@ function help(){
     '<p><b>胜负</b>清完己方球，下一杆合法打进黑 8 即胜，不用指袋。提前进黑 8 或进黑 8 同时犯规即负。</p>'+action('gotIt','知道了',true));
   $('gotIt').onclick=()=>dismiss();
 }
-document.querySelectorAll('[data-settings]').forEach(el=>el.onclick=options);
-document.querySelectorAll('[data-help]').forEach(el=>el.onclick=help);
 $('computer').onclick=()=>{
   const descriptions=['适合第一局，偶尔打偏','兼顾准度与走位','多杆试算，争取清台'];
   dialog('人机对局',['入门','进阶','高手'].map((s,i)=>'<button class="rowbutton" id="tier'+i+'"><strong>'+s+'</strong><small>'+descriptions[i]+'</small></button>').join('')+action('start','开始对局',true));
@@ -100,6 +102,7 @@ function warmAudio(){
   if(AC&&!unlockedAudio)try{unlockedAudio=new AC({latencyHint:'interactive'});unlockedAudio.resume().catch(()=>{})}catch{}
 }
 function activateLobby(){
+  bindMenuButtons($('lobby'));
   $('friends').onclick=friendMenu;
   $('practice').onclick=()=>openTable('practice');
   setAudio();
@@ -136,7 +139,7 @@ function enterRoom(host,code){
 }
 function roomOpened(code){
   if(!netWait||!$('invite'))return;
-  const url=new URL(location.href);url.hash='room='+code;url.search='?v=5';
+  const url=new URL(location.href);url.hash='room='+code;url.search='?v=5.1';
   $('status').textContent='等待好友加入 · 扫码或输入房间号';
   $('retryRoom').hidden=true;
   $('invite').innerHTML='<div id="qr"></div><div id="roomCode">'+code+'</div><div class="segEnd">'+action('copy','复制邀请链接',true)+(navigator.share?action('share','分享'):'')+'</div>';
