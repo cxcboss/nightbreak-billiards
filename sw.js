@@ -1,6 +1,6 @@
 'use strict';
 // 仅处理这个游戏的固定文件，不缓存对局、邀请、WebSocket 消息或其他站点。
-const revision='9b44ad5e4d575727';
+const revision='1a74f80bc4678fe7';
 const scope=self.registration.scope;
 const prefix='nightbreak-static-'+new URL(scope).pathname+'-';
 const cacheId=prefix+revision;

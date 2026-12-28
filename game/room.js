@@ -130,7 +130,7 @@ batchTable();
 const baulk=box(.0013,.00008,2*Z,flat(0xd5edd7,.22),TABLE.string-X,.0002,0);
 const badge=box(.078,.001,.026,brass,-1.374,H+.0007,0);badge.rotation.y=PI/2;
 const print=document.createElement('canvas');print.width=512;print.height=128;
-const pc=print.getContext('2d');pc.fillStyle='#47361e';pc.font='bold 62px Georgia';pc.textAlign='center';pc.fillText('NIGHT BREAK',256,88);
+const pc=print.getContext('2d');pc.fillStyle='#47361e';pc.font='bold 94px "Songti SC","Noto Serif CJK SC",serif';pc.textAlign='center';pc.textBaseline='middle';pc.fillText('七圣台球',256,64);
 horizontal(new T.PlaneGeometry(.075,.021),new T.MeshBasicMaterial({map:new T.CanvasTexture(print),transparent:true}),-1.374,H+.0014,0).rotation.z=PI/2;
 function chalk(x,z){
   const c=new T.Group();scene.add(c);c.position.set(x,H,z);c.rotation.y=.2;

@@ -1,5 +1,5 @@
 {
-  "name": "nightbreak-billiards",
+  "name": "qisheng-billiards",
   "private": true,
   "scripts": {
     "build": "node tools/build.mjs",

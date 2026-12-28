@@ -241,7 +241,7 @@ lan=(()=>{
     text('roomCode',room.code);$('cancel').onclick=back;waitingText();
     if(!host){$('takeSeat').onclick=toggleQueue;return}
     $('copy').onclick=copy;
-    if($('share'))$('share').onclick=()=>navigator.share({title:'夜局台球',text:'来打中八 · '+room.code,url:invitation()}).catch(e=>{if(e.name!=='AbortError')copy()});
+    if($('share'))$('share').onclick=()=>navigator.share({title:'七圣台球',text:'来打中八 · '+room.code,url:invitation()}).catch(e=>{if(e.name!=='AbortError')copy()});
     const slot=$('qr'),url=invitation();
     resource('vendor/qr.js').then(()=>{
       if(!slot.isConnected)return;

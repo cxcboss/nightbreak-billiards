@@ -1,4 +1,4 @@
-# 夜局台球
+# 七圣台球
 
 [手机或电脑直接开球](https://cxcboss.github.io/nightbreak-billiards/?v=6) · [试用可调视角](https://cxcboss.github.io/nightbreak-billiards/?v=6#cut) · [实战球路对照](https://cxcboss.github.io/nightbreak-billiards/comparison/?v=6) · [体验袋口回弹](https://cxcboss.github.io/nightbreak-billiards/?v=6#pocket)
 
